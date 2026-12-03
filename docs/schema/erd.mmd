@@ -1,0 +1,36 @@
+erDiagram
+    users ||--o{ folders : owns
+    users ||--o{ files : owns
+    folders |o--o{ folders : parent
+    folders |o--o{ files : contains
+    users {
+        uuid id PK
+        text email
+        text password_hash
+        text name
+        text role
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    folders {
+        uuid id PK
+        uuid owner_id FK
+        uuid parent_id FK
+        text name
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    files {
+        uuid id PK
+        uuid owner_id FK
+        uuid folder_id FK
+        text name
+        text bucket
+        text object_key
+        bigint size_bytes
+        text mime_type
+        text checksum
+        text storage_status
+        timestamptz created_at
+        timestamptz updated_at
+    }

@@ -1,0 +1,60 @@
+{
+  "title": "MVP use-cases",
+  "nodes": [
+    "Unauthenticated user",
+    "Register / login",
+    "Authenticated owner",
+    "Upload original",
+    "List own files",
+    "Download own original",
+    "Delete own original",
+    "Authenticate JWT + check ownership"
+  ],
+  "edges": [
+    [
+      0,
+      1,
+      "performs"
+    ],
+    [
+      2,
+      3,
+      "performs"
+    ],
+    [
+      2,
+      4,
+      "performs"
+    ],
+    [
+      2,
+      5,
+      "performs"
+    ],
+    [
+      2,
+      6,
+      "performs"
+    ],
+    [
+      3,
+      7,
+      "includes"
+    ],
+    [
+      4,
+      7,
+      "includes"
+    ],
+    [
+      5,
+      7,
+      "includes"
+    ],
+    [
+      6,
+      7,
+      "includes"
+    ]
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "title": "MVP components",
+  "nodes": [
+    "React / API client",
+    "REST controllers + error mapping",
+    "JWT filter + identity service",
+    "File lifecycle service",
+    "User repository / PostgreSQL",
+    "File repository / PostgreSQL",
+    "Storage adapter / private MinIO",
+    "Reconciler (same backend; operator command)"
+  ],
+  "edges": [
+    [
+      0,
+      1,
+      "HTTPS JSON / multipart / bytes"
+    ],
+    [
+      1,
+      2,
+      "authenticate"
+    ],
+    [
+      1,
+      3,
+      "owner UUID"
+    ],
+    [
+      2,
+      4,
+      "users / password hash"
+    ],
+    [
+      3,
+      5,
+      "intent / state / lookup"
+    ],
+    [
+      3,
+      6,
+      "PUT / GET / DELETE"
+    ],
+    [
+      7,
+      5,
+      "stale intents / tombstones"
+    ],
+    [
+      7,
+      6,
+      "confirm absence / cleanup"
+    ]
+  ]
+}
