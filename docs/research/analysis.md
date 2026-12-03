@@ -79,7 +79,7 @@ Official documentation demonstrates that established products provide file-manag
 
 ### 2.2 IT student survey
 
-An English-language survey was created and published on **23 October 2026** to collect actual experiences from current IT students: [respondent form](https://docs.google.com/forms/d/e/1FAIpQLSd7ZpdndCcaqC3zAMaIH9kQs-vLVP6lGYi9pxuwHBLJSFwC0w/viewform?usp=header). The [questionnaire and analysis protocol](research/it-student-survey.md) preserve the instrument, editor link, participation settings and proposed reporting method.
+An English-language survey was created and published on **23 October 2026** to collect actual experiences from current IT students: [respondent form](https://docs.google.com/forms/d/e/1FAIpQLSd7ZpdndCcaqC3zAMaIH9kQs-vLVP6lGYi9pxuwHBLJSFwC0w/viewform?usp=header). The [questionnaire and analysis protocol](it-student-survey.md) preserve the instrument, editor link, participation settings and proposed reporting method.
 
 The form contains 18 questions and takes approximately 5–7 minutes. Required consent and IT-student eligibility questions route non-consenting or ineligible respondents to the end. Substantive questions are optional. It does not collect email addresses or request names/files, and public response summaries are disabled. Questions include no-problem, no-need and satisfied responses to avoid assuming that a new application is necessary.
 
@@ -294,19 +294,21 @@ M2 performance hypotheses are evaluated rather than guaranteed in advance. The f
 Link to the diagrams: https://drive.google.com/file/d/1-uoDp2BCmBfm3Rbzeg9dMu5uZw-ezWcx/view?usp=sharing
 .The diagram contains 4 pages with diagrams provided below that can be opened in app.diagrams.net.
 
+The [MVP API contract](../api/README.md) and [PostgreSQL schema](../schema/README.md) refine the API, data model and persistence protocol. MVP diagrams supplement the broader diagrams below; external review is pending. For MVP paths, DTOs, limits and lifecycle details, use these documents instead of the draft examples in §8.
+
 ### 7.1 Context, actors and boundaries
 
-![System context](diagrams/system-context.svg)
+![System context](../diagrams/system-context.svg)
 
 User and developer are external actors; infrastructure is inside the system boundary. CI and YouTrack are supporting development systems and are not on the runtime file-transfer path.
 
-![Use case diagram](diagrams/use-cases.svg)
+![Use case diagram](../diagrams/use-cases.svg)
 
 Authentication is a precondition for protected operations, not an implication that every operation logs the user in again. M1 use cases are solid; later processing/organization use cases are marked explicitly.
 
 ### 7.2 Components and data flows
 
-![Draft component diagram](diagrams/components.svg)
+![Draft component diagram](../diagrams/components.svg)
 
 Solid components/links form the MVP. Dashed components/links describe the later processing and observability extension. One logical worker service can have several independently running instances; this is not a collection of unrelated microservices.
 
@@ -332,7 +334,7 @@ Retry handling requires durable attempt accounting and a way to recover an expir
 
 ### 7.3 Data model and invariants
 
-![Draft data model](diagrams/data-model.svg)
+![Draft data model](../diagrams/data-model.svg)
 
 Fields below are proposed; only `users` and `files` are required in the MVP.
 
@@ -367,15 +369,15 @@ Invariants: a visible file belongs to exactly one owner; AVAILABLE metadata refe
 | ADR-04 Compose first, Kubernetes later | Reproducible MVP without early orchestration work | Multiple containers on one host do not survive host failure |
 | ADR-05 Explicit scope/implementation labels | Prevents draft diagrams being mistaken for completed code | Review diagrams at each milestone |
 
-These decisions are documented proposals/confirmed scope constraints, not recorded supervisor approvals. SVGs are readable exports; PlantUML files and the local export generator are editable sources. The existing [initial image](diagrams/architecture_diagram.png) is retained as historical material; these stage-labelled diagrams define this report's proposed architecture.
+These decisions are documented proposals/confirmed scope constraints, not recorded supervisor approvals. SVGs are readable exports; PlantUML files and the local export generator are editable sources. The existing [initial image](../diagrams/architecture_diagram.png) is retained as historical material; these stage-labelled diagrams define this report's proposed architecture.
 
 ## 8 UX and prototype
 
 ### 8.1 MVP screens and states
 
-![MVP wireframe](diagrams/ui1.png)
+![MVP wireframe](../diagrams/ui1.png)
 
-![MVP wireframe](diagrams/ui2.png)
+![MVP wireframe](../diagrams/ui2.png)
 
 This is a **static design prototype**, not a running application or implemented UI. It covers the required key flow without introducing later folders, processing dashboards or public sharing into MVP.
 
@@ -522,7 +524,7 @@ No measurements or “passed” results exist yet. First MVP acceptance requires
 
 ### 10.1 Repository and traceability
 
-The current repository has `src/main`, `src/test`, Maven configuration, README and `docs`. Its remote URL and access permissions are not established in this report; include the verified URL and grant supervisor/committee access before submission. Source code, tests, configuration examples, literature/proposal, diagrams with editable sources, and evaluation artifacts should remain in the same repository throughout the diploma.
+The current repository has `../../src/main`, `../../src/test`, Maven configuration, README and `docs`. Its remote URL and access permissions are not established in this report; include the verified URL and grant supervisor/committee access before submission. Source code, tests, configuration examples, literature/proposal, diagrams with editable sources, and evaluation artifacts should remain in the same repository throughout the diploma.
 
 
 ### 10.2 Milestones and first-stage tracker plan

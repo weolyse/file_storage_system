@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="760" viewBox="0 0 1650 760"><title>Users folders files ERD</title><rect width="100%" height="100%" fill="#f8fafc"/><g font-family="sans-serif" fill="#0f172a"><text x="25" y="35" font-size="24">Current schema: users, folders, files</text>
+<rect x="25" y="70" width="515" height="291" fill="white" stroke="#2563eb"/><text x="40" y="105" font-size="22">users</text>
+<text x="40" y="145" font-size="17">id [PK]</text>
+<text x="40" y="178" font-size="17">email</text>
+<text x="40" y="211" font-size="17">password_hash</text>
+<text x="40" y="244" font-size="17">name</text>
+<text x="40" y="277" font-size="17">role</text>
+<text x="40" y="310" font-size="17">created_at</text>
+<text x="40" y="343" font-size="17">updated_at</text>
+<rect x="570" y="70" width="515" height="258" fill="white" stroke="#2563eb"/><text x="585" y="105" font-size="22">folders</text>
+<text x="585" y="145" font-size="17">id [PK]</text>
+<text x="585" y="178" font-size="17">owner_id [FK]</text>
+<text x="585" y="211" font-size="17">parent_id [FK]</text>
+<text x="585" y="244" font-size="17">name</text>
+<text x="585" y="277" font-size="17">created_at</text>
+<text x="585" y="310" font-size="17">updated_at</text>
+<rect x="1115" y="70" width="515" height="456" fill="white" stroke="#2563eb"/><text x="1130" y="105" font-size="22">files</text>
+<text x="1130" y="145" font-size="17">id [PK]</text>
+<text x="1130" y="178" font-size="17">owner_id [FK]</text>
+<text x="1130" y="211" font-size="17">folder_id [FK]</text>
+<text x="1130" y="244" font-size="17">name</text>
+<text x="1130" y="277" font-size="17">bucket</text>
+<text x="1130" y="310" font-size="17">object_key</text>
+<text x="1130" y="343" font-size="17">size_bytes</text>
+<text x="1130" y="376" font-size="17">mime_type</text>
+<text x="1130" y="409" font-size="17">checksum</text>
+<text x="1130" y="442" font-size="17">storage_status</text>
+<text x="1130" y="475" font-size="17">created_at</text>
+<text x="1130" y="508" font-size="17">updated_at</text>
+<text x="25" y="590" font-size="18">users 1 → 0..* folders; users 1 → 0..* files (owner_id)</text>
+<text x="25" y="623" font-size="18">folders 0..1 → 0..* child folders (parent_id); folders 0..1 → 0..* files (folder_id)</text>
+<text x="25" y="656" font-size="18">Composite ownership FKs: (parent_id, owner_id), (folder_id, owner_id); all deletes RESTRICT</text>
+<text x="25" y="689" font-size="18">UNIQUE users.email; folders sibling/root names; files(bucket, object_key)</text>
+<text x="25" y="722" font-size="18">Indexes and CHECK constraints: see README.md and executable Flyway V1.</text>
+</g></svg>

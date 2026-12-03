@@ -56,10 +56,10 @@ The term **distributed** refers to the overall application architecture and its 
 The project is at the initial analysis, design, and application scaffolding stage. The repository currently contains:
 
 - A Java 21 Spring Boot application skeleton and Maven Wrapper.
-- Basic application configuration and a Spring application-context test.
+- Environment-based PostgreSQL profiles, Flyway migrations for users/folders/files and database integration tests.
 - An initial architecture diagram and this project overview.
 
-The file API, PostgreSQL/MinIO/RabbitMQ integrations, workers, Docker and Kubernetes configurations, monitoring, and functional/performance test suites are planned. The current skeleton has no REST endpoints or file-processing functionality and is not yet a runnable end-to-end prototype.
+PostgreSQL persistence and a DB readiness endpoint are implemented. Authentication, the file API, MinIO/RabbitMQ integrations, workers, Docker/Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -95,31 +95,33 @@ These are design intentions. Implementation details may evolve through experimen
 
 ## Setup, execution, and testing
 
-### Current application skeleton
+### Database foundation (DP-6)
 
-Prerequisites: JDK 21 and network access to the Maven distribution and dependency repositories on the first build. Run the following commands from the repository root (use `mvnw.cmd` instead of `./mvnw` on Windows).
+The backend includes Spring MVC, Bean Validation, Spring Data JPA, PostgreSQL and Flyway. Controller → service → repository → DTO boundaries are present; the readiness endpoint is `GET /api/status`. The application now runs an HTTP server and requires PostgreSQL. Authentication, file operations and worker integrations remain planned.
 
-Build the application:
+Use JDK 21 or a compatible newer JDK and Maven (`mvn`; the existing wrapper also requires its distribution configuration). Create an empty PostgreSQL database and export configuration:
 
-```bash
-./mvnw clean package
+```sh
+export SPRING_PROFILES_ACTIVE=local
+export DB_URL=jdbc:postgresql://localhost:5432/file_storage
+export DB_USERNAME=your_database_user
+read -s DB_PASSWORD
+export DB_PASSWORD
+mvn spring-boot:run
 ```
 
-Run the application skeleton:
+Supply the password through the interactive prompt or your secret manager. `.env.example` documents variable names; Spring does not load it automatically. Never put passwords into commands, JDBC URLs or tracked configuration. For deployment use `SPRING_PROFILES_ACTIVE=prod` and provide all three DB variables; the local profile alone defaults the URL. Keep JDBC/pool debug logging disabled.
 
-```bash
-./mvnw spring-boot:run
+Flyway runs `src/main/resources/db/migration/V1__create_users_folders_files.sql` on first startup, validates its checksum on subsequent starts and tracks versions in flyway_schema_history. There is no Liquibase or alternate schema initializer. Flyway clean is disabled. Do not edit applied migrations; add the next numbered migration instead.
+
+Run integration checks against a **disposable database**, with the same environment variables pointing to it:
+
+```sh
+mvn test
+mvn test
 ```
 
-The current application includes only the base Spring Boot starter, so it does not expose an HTTP server or API and may exit after initialization. Infrastructure services are not yet required or configured.
-
-Run the existing application-context test:
-
-```bash
-./mvnw test
-```
-
-This test checks Spring context initialization only. It does not verify uploads, storage, queues, worker recovery, or performance. Full service configuration, environment-variable examples, and end-to-end execution instructions will be added with the corresponding implementation. Credentials must be supplied through local configuration or environment variables and must not be committed.
+The first run checks clean initialization and context startup; the second checks an existing schema. Tests also call Flyway validate/migrate, require zero newly applied migrations, exercise repository mapping, and check folder cycles and cross-owner placement. They do not exercise MinIO, RabbitMQ or JWT. See the [schema documentation](docs/schema/README.md) and [storage consistency protocol](docs/schema/consistency.md).
 
 ## Verification and evaluation plan
 
@@ -134,4 +136,6 @@ The planned evaluation will cover:
 | Deployment and observability | Verify reproducible service startup, worker recovery in Kubernetes, and visibility of service/worker metrics in Prometheus and Grafana |
 
 Mandatory requirements, numerical acceptance thresholds, workload sizes, retry limits, and measurement conditions still need to be specified before evaluation. No benchmark results or verified user-study findings are available yet.
+
+
 

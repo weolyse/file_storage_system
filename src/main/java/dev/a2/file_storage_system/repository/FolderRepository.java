@@ -1,0 +1,8 @@
+package dev.a2.file_storage_system.repository;
+
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import dev.a2.file_storage_system.model.entity.Folder;
+
+public interface FolderRepository extends JpaRepository<Folder, UUID> {
+}

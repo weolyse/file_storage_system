@@ -1,0 +1,43 @@
+{
+  "title": "MVP system-context",
+  "nodes": [
+    "Owner / API consumer",
+    "React UI (MVP)",
+    "File Storage API (MVP)",
+    "PostgreSQL / private metadata",
+    "MinIO / private bucket",
+    "QA / DevOps operator"
+  ],
+  "edges": [
+    [
+      0,
+      1,
+      "uses"
+    ],
+    [
+      1,
+      2,
+      "HTTPS + Bearer JWT"
+    ],
+    [
+      0,
+      2,
+      "REST + Bearer JWT"
+    ],
+    [
+      2,
+      3,
+      "metadata / ownership"
+    ],
+    [
+      2,
+      4,
+      "original bytes"
+    ],
+    [
+      5,
+      2,
+      "deploy / diagnose"
+    ]
+  ]
+}
