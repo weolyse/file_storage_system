@@ -65,7 +65,7 @@ See [setup](../../README.md#database-foundation-dp-6). Both local and prod profi
 
 Run `mvn test` with an exported disposable PostgreSQL database connection. The Spring context applies Flyway to a clean database; tests call validate/migrate again and assert zero new migrations, check the three tables and repository mapping, and reject cycles and cross-owner parent/file placement. Rerun the same command against that database to check restart behavior. Tests roll back sample domain rows; Flyway history remains. A normal start must fail if DB configuration/migration validation fails.
 
-DP-6 review and independent acceptance are pending. Authentication, MinIO integration and processing workers are not implemented by this change.
+DP-6 review and independent acceptance are pending. DP-7 reuses the users table for BCrypt-based authentication. MinIO integration and processing workers are planned.
 
 ### DP-6 verification — 3 December 2026
 

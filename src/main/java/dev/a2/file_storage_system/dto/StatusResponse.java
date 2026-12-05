@@ -1,3 +1,10 @@
 package dev.a2.file_storage_system.dto;
 
-public record StatusResponse(String status) {}
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public final class StatusResponse {
+    private final String status;
+}

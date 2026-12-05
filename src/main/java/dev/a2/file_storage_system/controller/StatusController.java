@@ -9,8 +9,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class StatusController {
+
     private final StatusService service;
     public StatusController(StatusService service) { this.service = service; }
+
     @GetMapping("/api/status")
     public ResponseEntity<StatusResponse> status() {
         try { return ResponseEntity.ok(service.status()); }
