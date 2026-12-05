@@ -6,8 +6,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class StatusService {
+
     private final DatabaseStatusRepository repository;
     public StatusService(DatabaseStatusRepository repository) { this.repository = repository; }
+
     public StatusResponse status() {
         repository.isAvailable();
         return new StatusResponse("UP");

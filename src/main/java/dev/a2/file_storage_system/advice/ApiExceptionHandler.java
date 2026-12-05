@@ -1,0 +1,70 @@
+package dev.a2.file_storage_system.advice;
+
+import dev.a2.file_storage_system.dto.ApiError;
+import dev.a2.file_storage_system.model.exceptions.DuplicateEmailException;
+import dev.a2.file_storage_system.model.exceptions.InvalidPasswordException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ApiError> invalidFields(MethodArgumentNotValidException exception) {
+        var fieldErrors = new LinkedHashMap<String, String>();
+        for (var fieldError : exception.getBindingResult().getFieldErrors()) {
+            String field = fieldError.getField();
+            String message = fieldError.isBindingFailure() || fieldError.getDefaultMessage() == null
+                    ? "Invalid value for this field." : fieldError.getDefaultMessage();
+            if ("NotBlank".equals(fieldError.getCode())) {
+                fieldErrors.put(field, message);
+            } else {
+                fieldErrors.putIfAbsent(field, message);
+            }
+        }
+        return validationError(fieldErrors);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiError> unreadableBody() {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST",
+                "Send a valid JSON object with fields of the expected types.");
+    }
+
+    @ExceptionHandler(InvalidPasswordException.class)
+    ResponseEntity<ApiError> invalidPassword() {
+        return validationError(Map.of("password", "Password must not exceed 72 UTF-8 bytes."));
+    }
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    ResponseEntity<ApiError> duplicateEmail() {
+        return error(HttpStatus.CONFLICT, "EMAIL_EXISTS", "Email is already registered.");
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    ResponseEntity<ApiError> badCredentials() {
+        return error(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid credentials.");
+    }
+
+    @ExceptionHandler({DataAccessResourceFailureException.class, AuthenticationServiceException.class})
+    ResponseEntity<ApiError> unavailable() {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE", "Database unavailable.");
+    }
+
+    private static ResponseEntity<ApiError> validationError(Map<String, String> fields) {
+        return ResponseEntity.badRequest().body(
+                new ApiError("INVALID_REQUEST", "Correct the invalid fields and try again.", fields));
+    }
+
+    private static ResponseEntity<ApiError> error(HttpStatus status, String code, String message) {
+        return ResponseEntity.status(status).body(new ApiError(code, message));
+    }
+}

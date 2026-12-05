@@ -59,7 +59,7 @@ The project is at the initial analysis, design, and application scaffolding stag
 - Environment-based PostgreSQL profiles, Flyway migrations for users/folders/files and database integration tests.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence and a DB readiness endpoint are implemented. Authentication, the file API, MinIO/RabbitMQ integrations, workers, Docker/Kubernetes, monitoring and end-to-end functionality remain planned.
+PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. The file API, MinIO/RabbitMQ integrations, workers, Docker/Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -97,7 +97,7 @@ These are design intentions. Implementation details may evolve through experimen
 
 ### Database foundation (DP-6)
 
-The backend includes Spring MVC, Bean Validation, Spring Data JPA, PostgreSQL and Flyway. Controller → service → repository → DTO boundaries are present; the readiness endpoint is `GET /api/status`. The application now runs an HTTP server and requires PostgreSQL. Authentication, file operations and worker integrations remain planned.
+The backend includes Spring MVC, Bean Validation, Spring Data JPA, PostgreSQL and Flyway. Controller → service → repository → DTO boundaries are present; the readiness endpoint is `GET /api/status`. The application now runs an HTTP server and requires PostgreSQL. File operations and worker integrations remain planned.
 
 Use JDK 21 or a compatible newer JDK and Maven (`mvn`; the existing wrapper also requires its distribution configuration). Create an empty PostgreSQL database and export configuration:
 
@@ -107,6 +107,7 @@ export DB_URL=jdbc:postgresql://localhost:5432/file_storage
 export DB_USERNAME=your_database_user
 read -s DB_PASSWORD
 export DB_PASSWORD
+export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
@@ -122,6 +123,20 @@ mvn test
 ```
 
 The first run checks clean initialization and context startup; the second checks an existing schema. Tests also call Flyway validate/migrate, require zero newly applied migrations, exercise repository mapping, and check folder cycles and cross-owner placement. They do not exercise MinIO, RabbitMQ or JWT. See the [schema documentation](docs/schema/README.md) and [storage consistency protocol](docs/schema/consistency.md).
+
+## Authentication (DP-7)
+
+Set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standard Base64. Use the same secret across instances and restarts that should accept the same tokens. Configure `JWT_ISSUER` (default `file-storage`), `JWT_AUDIENCE` (default `file-storage-api`), and `CORS_ALLOWED_ORIGINS` as a comma-separated list of exact frontend origins. An empty list permits same-origin requests only. For React local development set `CORS_ALLOWED_ORIGINS=http://localhost:5173`.
+
+| Endpoint | Request | Success |
+|---|---|---|
+| POST /api/auth/register | JSON with email, name and password | 201 with id, email, name, role and createdAt |
+| POST /api/auth/login | JSON with email and password | 200 with accessToken, tokenType and expiresIn |
+| GET /api/auth/me | Authorization: Bearer <accessToken> | 200 with the authenticated user's account information |
+
+Registration normalizes the email, trims the name and assigns USER. Passwords require at least 12 characters and at most 72 UTF-8 bytes and are hashed with BCrypt. Invalid input returns 400, duplicate email returns 409, and incorrect credentials or invalid Bearer tokens return 401. Auth errors use a JSON object with `code` and `message`. Field validation errors also include a `fieldErrors` object, for example `{"email":"Enter a valid email address.","name":"Name is required."}`. Login issues an HS256 JWT with the user UUID as subject and expiresIn of 900 seconds. Spring Security checks the signature, issuer, audience and expiration on protected requests. Use HTTPS outside local development.
+
+The status probe is public. File and folder repositories expose owner-scoped lookups. When file and folder routes are added, they must derive ownerId from the verified JWT subject and return 404 for missing or foreign resources.
 
 ## Verification and evaluation plan
 
