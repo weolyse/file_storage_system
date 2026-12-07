@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: file_storage_system
   profiles:
@@ -29,6 +31,9 @@ logging:
     org.hibernate.orm.jdbc.bind: WARN
 
 app:
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    bucket: ${MINIO_BUCKET:file-storage}
   jwt:
     secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:file-storage}
