@@ -57,9 +57,10 @@ The project is at the initial analysis, design, and application scaffolding stag
 
 - A Java 21 Spring Boot application skeleton and Maven Wrapper.
 - Environment-based PostgreSQL profiles, Flyway migrations for users/folders/files and database integration tests.
+- Docker Compose services for PostgreSQL and one MinIO instance, with persistent named volumes and a private development bucket.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. The file API, MinIO/RabbitMQ integrations, workers, Docker/Kubernetes, monitoring and end-to-end functionality remain planned.
+PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. Compose provisions local PostgreSQL and MinIO, but the file API, application-level MinIO integration, RabbitMQ, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -89,11 +90,40 @@ Binary file contents are stored in S3-compatible MinIO storage, while PostgreSQL
 - The API records MinIO object keys in PostgreSQL to locate stored files and generated artifacts.
 - RabbitMQ separates upload requests from long-running processing. The planned API returns a file/job identifier while workers process jobs asynchronously.
 - The API and workers have separate responsibilities, allowing worker capacity to scale independently of API capacity.
-- Docker Compose will support local development. Kubernetes is planned to demonstrate application and worker recovery and scaling; MinIO remains a single storage service.
+- Docker Compose provides PostgreSQL and a single MinIO service for local development. Kubernetes is planned to demonstrate application and worker recovery and scaling; MinIO remains a single storage service.
 
-These are design intentions. Implementation details may evolve through experiments while preserving the scope constraints above.
+Docker Compose provides the local PostgreSQL and single-node MinIO development services. Kubernetes deployment and worker orchestration remain planned. Implementation details may evolve through experiments while preserving the scope constraints above.
 
 ## Setup, execution, and testing
+
+### Local infrastructure (DP-5)
+
+Install Docker Desktop with Docker Compose v2. Copy `.env.example` to `.env`, replace both database and MinIO password placeholders with different strong random values, and set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standard Base64 before starting the API. `.env` is ignored by Git; never commit real credentials.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Start the services from the repository root:
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+Compose starts PostgreSQL, one MinIO server and a one-shot bucket initializer. PostgreSQL and MinIO images are version-pinned; the MinIO image is built from its pinned upstream release. The MinIO upstream repository was archived in April 2026, so this build is for the local MVP only and must not be treated as a maintained production dependency. PostgreSQL is available at `localhost:5432` by default, MinIO's S3 API at `http://localhost:9000`, and its console at `http://localhost:9001`. Ports are bound to loopback only. The `file-storage` bucket (or `MINIO_BUCKET`) is created idempotently and explicitly private. Health checks gate bucket initialization. The application reads `.env` when started from the repository root; `DB_URL` and `MINIO_ENDPOINT` point it to the host-published service ports. The storage endpoint and bucket are configuration only until the application-level MinIO client is implemented.
+
+Stop the containers without deleting persistent data:
+
+```sh
+docker compose down
+```
+
+Do not add `-v` when stopping: the named `postgres_data` and `minio_data` volumes hold database and object data. The infrastructure smoke check was performed on the Compose stack and is recorded below.
+
+#### DP-5 smoke verification — 7 December 2026
+
+Docker 29.5.3 / Compose 5.1.4: the MinIO image built from the pinned release; PostgreSQL and MinIO both reached `healthy`, and the bucket initializer exited successfully. The bucket ACL contained only `FULL_CONTROL` for its owner and an anonymous object GET returned HTTP 403. A temporary PostgreSQL row and MinIO object both remained readable after `docker compose restart postgres minio`. The test row and object were removed afterward, and `docker compose down` stopped the services without deleting the named volumes. Host port 5432 was unavailable in this environment, so this run used a temporary `DB_PORT=5433` override.
 
 ### Database foundation (DP-6)
 
@@ -111,7 +141,7 @@ export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
-Supply the password through the interactive prompt or your secret manager. `.env.example` documents variable names; Spring does not load it automatically. Never put passwords into commands, JDBC URLs or tracked configuration. For deployment use `SPRING_PROFILES_ACTIVE=prod` and provide all three DB variables; the local profile alone defaults the URL. Keep JDBC/pool debug logging disabled.
+The Compose setup supplies these database variables through `.env`; Spring imports that ignored file when launched from the repository root. For deployment use `SPRING_PROFILES_ACTIVE=prod` and provide all three DB variables through the deployment environment. Never put passwords into commands, JDBC URLs or tracked configuration. Keep JDBC/pool debug logging disabled.
 
 Flyway runs `src/main/resources/db/migration/V1__create_users_folders_files.sql` on first startup, validates its checksum on subsequent starts and tracks versions in flyway_schema_history. There is no Liquibase or alternate schema initializer. Flyway clean is disabled. Do not edit applied migrations; add the next numbered migration instead.
 
