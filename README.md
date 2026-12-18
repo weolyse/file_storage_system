@@ -58,9 +58,10 @@ The project is at the initial analysis, design, and application scaffolding stag
 - A Java 21 Spring Boot application skeleton and Maven Wrapper.
 - Environment-based PostgreSQL profiles, Flyway migrations for users/folders/files and database integration tests.
 - Docker Compose services for PostgreSQL and one MinIO instance, with persistent named volumes and a private development bucket.
+- A MinIO object-storage adapter with separate bucket-scoped application credentials and server-generated object keys.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. Compose provisions local PostgreSQL and MinIO, but the file API, application-level MinIO integration, RabbitMQ, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
+PostgreSQL persistence, account registration, JWT authentication, a DB readiness endpoint and a private MinIO object-storage adapter are implemented. Compose provisions local PostgreSQL and MinIO. File API routes, RabbitMQ, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -87,21 +88,22 @@ Binary file contents are stored in S3-compatible MinIO storage, while PostgreSQL
 ### Architecture decisions
 
 - PostgreSQL stores metadata rather than main file bytes, separating relational queries from binary object storage.
-- The API records MinIO object keys in PostgreSQL to locate stored files and generated artifacts.
+- The storage adapter generates opaque UUID object keys and uses a bucket-scoped MinIO identity; PostgreSQL records object keys as file metadata.
 - RabbitMQ separates upload requests from long-running processing. The planned API returns a file/job identifier while workers process jobs asynchronously.
 - The API and workers have separate responsibilities, allowing worker capacity to scale independently of API capacity.
 - Docker Compose provides PostgreSQL and a single MinIO service for local development. Kubernetes is planned to demonstrate application and worker recovery and scaling; MinIO remains a single storage service.
 
-Docker Compose provides the local PostgreSQL and single-node MinIO development services. Kubernetes deployment and worker orchestration remain planned. Implementation details may evolve through experiments while preserving the scope constraints above.
+Docker Compose provides the local PostgreSQL and single-node MinIO development services. The API's MinIO client uses a separate identity restricted to bucket/object operations; MinIO root credentials are kept in `.env.minio-root`, which Spring does not import. Kubernetes deployment and worker orchestration remain planned. Implementation details may evolve through experiments while preserving the scope constraints above.
 
 ## Setup, execution, and testing
 
 ### Local infrastructure (DP-5)
 
-Install Docker Desktop with Docker Compose v2. Copy `.env.example` to `.env`, replace both database and MinIO password placeholders with different strong random values, and set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standard Base64 before starting the API. `.env` is ignored by Git; never commit real credentials.
+Install Docker Desktop with Docker Compose v2. Copy `.env.example` to `.env` and `.env.minio-root.example` to `.env.minio-root`. Replace the database, MinIO application, and MinIO root password placeholders with different strong random values. Set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standard Base64 before starting the API. Both environment files are ignored by Git; never commit real credentials.
 
 ```powershell
 Copy-Item .env.example .env
+Copy-Item .env.minio-root.example .env.minio-root
 ```
 
 Start the services from the repository root:
@@ -111,7 +113,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Compose starts PostgreSQL, one MinIO server and a one-shot bucket initializer. PostgreSQL and MinIO images are version-pinned; the MinIO image is built from its pinned upstream release. The MinIO upstream repository was archived in April 2026, so this build is for the local MVP only and must not be treated as a maintained production dependency. PostgreSQL is available at `localhost:5432` by default, MinIO's S3 API at `http://localhost:9000`, and its console at `http://localhost:9001`. Ports are bound to loopback only. The `file-storage` bucket (or `MINIO_BUCKET`) is created idempotently and explicitly private. Health checks gate bucket initialization. The application reads `.env` when started from the repository root; `DB_URL` and `MINIO_ENDPOINT` point it to the host-published service ports. The storage endpoint and bucket are configuration only until the application-level MinIO client is implemented.
+Compose starts PostgreSQL, one MinIO server and a one-shot bootstrap service. PostgreSQL and MinIO images are version-pinned; the MinIO server and client tools are built from pinned upstream releases. The MinIO upstream repository was archived in April 2026, so this build is for the local MVP only and must not be treated as a maintained production dependency. PostgreSQL is available at `localhost:5432` by default, MinIO's S3 API at `http://localhost:9000`, and its console at `http://localhost:9001`. Ports are bound to loopback only. Bootstrap creates the `file-storage` bucket (or `MINIO_BUCKET`), enforces a private anonymous policy, and provisions/attaches an application identity limited to listing the bucket and getting, putting and deleting its objects. Only the bootstrap and MinIO containers receive root credentials from `.env.minio-root`; the Spring application reads `.env` and uses only `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`. Health checks gate bucket initialization. The application-level adapter accepts streams and generates UUID object keys; it never uses source filenames as storage paths.
 
 Stop the containers without deleting persistent data:
 
@@ -124,6 +126,23 @@ Do not add `-v` when stopping: the named `postgres_data` and `minio_data` volume
 #### DP-5 smoke verification — 7 December 2026
 
 Docker 29.5.3 / Compose 5.1.4: the MinIO image built from the pinned release; PostgreSQL and MinIO both reached `healthy`, and the bucket initializer exited successfully. The bucket ACL contained only `FULL_CONTROL` for its owner and an anonymous object GET returned HTTP 403. A temporary PostgreSQL row and MinIO object both remained readable after `docker compose restart postgres minio`. The test row and object were removed afterward, and `docker compose down` stopped the services without deleting the named volumes. Host port 5432 was unavailable in this environment, so this run used a temporary `DB_PORT=5433` override.
+
+### Private object storage adapter (DP-8)
+
+The `ObjectStorage` service writes, reads and deletes objects in the configured private bucket. Its `put` method owns and closes its input stream, returns a random UUID object key, and never accepts a source filename. `get` streams to a caller-owned output stream and closes MinIO's response stream; the caller closes its own destination. The Spring MinIO client is configured with the bucket-scoped application credentials, not the MinIO root credentials. Missing objects map to 404 and storage failures map to a generic 503 without leaking SDK details.
+
+To run the byte-for-byte integration smoke test, first start Compose and make sure its one-shot `minio-init` service exits successfully. Then run from PowerShell in the repository root:
+
+```powershell
+$env:MINIO_SMOKE_TEST = "true"
+try {
+    .\mvnw.cmd test -Dtest=MinioObjectStorageSmokeTest
+} finally {
+    Remove-Item Env:MINIO_SMOKE_TEST -ErrorAction SilentlyContinue
+}
+```
+
+The smoke test writes random binary data, verifies the downloaded bytes match exactly, verifies the upload stream was closed, deletes the object and confirms a subsequent get reports not found. The test removes its object if an assertion fails. It starts the full Spring application and therefore also needs PostgreSQL. If startup reports `password authentication failed`, the persistent PostgreSQL volume may have been initialized with a different password: `POSTGRES_PASSWORD` is applied only when the data volume is first created and does not rotate an existing database user's password.
 
 ### Database foundation (DP-6)
 
@@ -152,7 +171,7 @@ mvn test
 mvn test
 ```
 
-The first run checks clean initialization and context startup; the second checks an existing schema. Tests also call Flyway validate/migrate, require zero newly applied migrations, exercise repository mapping, and check folder cycles and cross-owner placement. They do not exercise MinIO, RabbitMQ or JWT. See the [schema documentation](docs/schema/README.md) and [storage consistency protocol](docs/schema/consistency.md).
+The first run checks clean initialization and context startup; the second checks an existing schema. Tests also call Flyway validate/migrate, require zero newly applied migrations, exercise repository mapping, and check folder cycles and cross-owner placement. The default suite does not exercise MinIO, RabbitMQ or JWT; the opt-in MinIO smoke test is described above. See the [schema documentation](docs/schema/README.md) and [storage consistency protocol](docs/schema/consistency.md).
 
 ## Authentication (DP-7)
 
