@@ -23,9 +23,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.minio
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    env_file:
+      - .env.minio-root
     command: ["server", "/data", "--console-address", ":9001"]
     ports:
       - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
@@ -42,23 +41,30 @@ services:
       - storage
 
   minio-init:
-    image: public.ecr.aws/aws-cli/aws-cli:2.27.49
+    image: file-storage-minio-mc:RELEASE.2025-08-13T08-35-41Z
+    build:
+      context: .
+      dockerfile: Dockerfile.minio-mc
     depends_on:
       minio:
         condition: service_healthy
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        if ! aws --endpoint-url "$$MINIO_ENDPOINT_INTERNAL" s3api head-bucket --bucket "$$MINIO_BUCKET" >/dev/null 2>&1; then
-          aws --endpoint-url "$$MINIO_ENDPOINT_INTERNAL" s3api create-bucket --bucket "$$MINIO_BUCKET"
-        fi
-        aws --endpoint-url "$$MINIO_ENDPOINT_INTERNAL" s3api put-bucket-acl --bucket "$$MINIO_BUCKET" --acl private
+        mc alias set local "$$MINIO_ENDPOINT_INTERNAL" "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET"
+        mc anonymous set none "local/$$MINIO_BUCKET"
+        printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket"],"Resource":["arn:aws:s3:::%s"]},{"Effect":"Allow","Action":["s3:AbortMultipartUpload","s3:DeleteObject","s3:GetObject","s3:ListMultipartUploadParts","s3:PutObject"],"Resource":["arn:aws:s3:::%s/*"]}]}' "$$MINIO_BUCKET" "$$MINIO_BUCKET" > /tmp/file-storage-policy.json
+        mc admin policy create local file-storage-app /tmp/file-storage-policy.json
+        mc admin user add local "$$MINIO_ACCESS_KEY" "$$MINIO_SECRET_KEY"
+        mc admin policy attach local file-storage-app --user "$$MINIO_ACCESS_KEY"
+    env_file:
+      - .env.minio-root
     environment:
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
-      AWS_DEFAULT_REGION: us-east-1
       MINIO_ENDPOINT_INTERNAL: http://minio:9000
       MINIO_BUCKET: ${MINIO_BUCKET:-file-storage}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
     restart: "no"
     networks:
       - storage
