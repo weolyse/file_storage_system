@@ -1,0 +1,307 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vaultline screens</title><style>
+:root {
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #18213c;
+  --muted: #5c6680;
+  --canvas: #f3f5fa;
+  --surface: #ffffff;
+  --line: #dce2ef;
+  --accent: #354ee8;
+  --accent-hover: #263dc8;
+  --accent-soft: #e9edff;
+  --night: #111d52;
+  --error: #a92d42;
+  --success: #166746;
+  --radius: 18px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; color: var(--ink); background: var(--canvas); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+h1, h2, p { margin: 0; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #7796ff; outline-offset: 3px; }
+@keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); white-space: nowrap; }
+.brand__mark { width: 40px; height: 40px; flex: 0 0 40px; color: var(--accent); }
+.brand__name { font-size: 25px; font-weight: 750; letter-spacing: -1.7px; }
+.ui-icon { display: block; flex-shrink: 0; }
+.button {
+  display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid transparent; border-radius: 12px; padding: 0 20px; font-weight: 650;
+  transition: background 180ms var(--ease), transform 180ms var(--ease);
+}
+.button--primary { width: 100%; color: white; background: var(--accent); }
+.button--primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+.button--quiet { color: var(--ink); background: var(--accent-soft); }
+.button:disabled { opacity: .7; cursor: wait; }
+.button__spinner, .loader { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
+.form-field { display: grid; gap: 8px; }
+.form-field label { font-size: 14px; font-weight: 650; color: var(--ink); }
+.form-field input {
+  width: 100%; min-width: 0; height: 52px; border: 1px solid #cbd3e4; border-radius: 12px;
+  padding: 0 15px; color: var(--ink); background: var(--surface); transition: border-color 180ms var(--ease);
+}
+.form-field input:hover, .form-field input:focus { border-color: var(--accent); }
+.form-field--error input { border-color: var(--error); }
+.field-error { color: var(--error); font-size: 13px; }
+.error-banner, .success-panel { display: flex; align-items: flex-start; gap: 12px; border: 1px solid #eac1ca; border-radius: 12px; padding: 14px; color: var(--error); background: #fff2f4; font-size: 14px; line-height: 1.5; }
+.error-banner__icon, .success-panel__icon { font-weight: 700; }
+.success-panel { color: var(--success); background: #edf9f3; border-color: #b9dfca; }
+.success-panel p { margin-top: 4px; }
+
+.access-page { min-height: 100vh; padding: 0 clamp(24px, 5vw, 88px) 28px; background: var(--canvas); }
+.access-header { min-height: 84px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.access-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 88px); max-width: 1440px; margin: 24px auto 0; min-height: calc(100vh - 136px); }
+.access-form { display: flex; align-items: center; justify-content: center; padding: 24px 0; }
+.access-form__inner { width: min(100%, 420px); animation: appear 380ms var(--ease) both; }
+.visual-dot { display: block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.access-form h1 { margin: 0 0 12px; font-size: clamp(36px, 4vw, 58px); line-height: 1.07; letter-spacing: -.065em; font-weight: 730; }
+.access-description { max-width: 390px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+.auth-form { display: grid; gap: 18px; margin-top: 32px; }
+.auth-form--register { gap: 14px; }
+.password-hint, .terms-note { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.access-footer { margin-top: 24px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.access-footer a { color: var(--accent); font-weight: 700; }
+.access-footer a:hover { text-decoration: underline; }
+.access-visual {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column;
+  min-height: 600px; border-radius: 26px; padding: clamp(24px, 3vw, 48px); color: white;
+  background: radial-gradient(ellipse at 60% 42%, #304dc0 0%, transparent 55%), linear-gradient(145deg, #1c338e, #101b4b 85%);
+}
+.access-visual__grid {
+  position: absolute; z-index: -1; inset: 0; opacity: .16;
+  background-image: linear-gradient(#b4d5ff 1px, transparent 1px), linear-gradient(90deg, #b4d5ff 1px, transparent 1px);
+  background-size: 38px 38px; mask-image: radial-gradient(ellipse at center, black, transparent 80%);
+}
+.access-visual__heading { display: flex; align-items: center; gap: 10px; color: #d2e1ff; font-size: 14px; font-weight: 600; }
+.visual-dot { color: #83dcff; box-shadow: 0 0 0 4px #83dcff24; }
+.access-visual__art { flex: 1; display: grid; place-items: center; min-height: 0; padding: 12px 0; }
+.workspace-drawing { display: block; width: min(100%, 580px); height: auto; }
+.workspace-drawing {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 180ms ease-out;
+}
+.vault-sheet, .vault-base {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 280ms cubic-bezier(.2, .8, .25, 1.25), filter 280ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-sheet:hover {
+    transform: translateY(-9px) scale(1.025);
+    filter: drop-shadow(0 6px 8px #69bfff66);
+  }
+  .vault-base:hover { transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-drawing, .vault-sheet, .vault-sheet:hover, .vault-base, .vault-base:hover { transform: none; transition: none; }
+}
+.access-visual__caption { border-top: 1px solid #abc5ff47; padding-top: 20px; }
+.access-visual__caption p { font-size: clamp(23px, 2.5vw, 36px); font-weight: 650; letter-spacing: -.045em; }
+.access-visual__caption span { display: block; margin-top: 5px; color: #c4d2f5; font-size: 14px; line-height: 1.5; }
+.center-state { display: grid; min-height: 100vh; place-items: center; gap: 12px; padding: 24px; }
+.state-card { width: min(100%, 420px); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; background: var(--surface); }
+.state-card h1, .state-card > p { margin-bottom: 12px; }
+.state-card__actions { display: grid; gap: 10px; margin-top: 20px; }
+@media (max-width: 900px) {
+  .access-page { padding: 0 24px 24px; }
+  .access-layout { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 24px; }
+  .access-visual { min-height: 500px; padding: 22px; }
+}
+@media (max-width: 700px) {
+  .access-page { padding: 0 20px 24px; }
+  .access-header { min-height: 68px; }
+  .access-layout { display: block; margin-top: 12px; min-height: 0; }
+  .access-form { padding: 32px 0; }
+  .access-visual { min-height: 0; padding: 18px; border-radius: 18px; }
+  .access-visual__art { max-height: 210px; overflow: hidden; padding: 0; }
+  .workspace-drawing { width: min(100%, 260px); }
+  .access-visual__caption { padding-top: 12px; }
+  .access-visual__caption p { font-size: 21px; }
+}
+
+.dashboard { --rail: 248px; display: flex; min-height: 100vh; background: #f3f5fa; }
+.dashboard--collapsed { --rail: 72px; }
+.sidebar {
+  position: fixed; z-index: 9; inset: 0 auto 0 0; display: flex; flex-direction: column; width: var(--rail);
+  padding: 22px 16px 16px; border-right: 1px solid #293762; background: #172249; color: #ecf0ff;
+  transition: width 260ms var(--ease), transform 260ms var(--ease);
+}
+.sidebar__header { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 48px; }
+.sidebar__brand { min-width: 0; overflow: hidden; }
+.sidebar .brand { color: white; }
+.sidebar .brand__mark { width: 36px; height: 36px; flex-basis: 36px; }
+.sidebar .brand__name { font-size: 21px; }
+.sidebar-toggle, .mobile-sidebar-toggle {
+  display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center;
+  border: 1px solid #dce2ef; border-radius: 10px; color: var(--muted); background: white;
+}
+.sidebar-toggle { border-color: #42517a; color: #d4ddff; background: #25345e; }
+.sidebar-toggle:hover { background: #344777; }
+.sidebar__section-label { margin: 0 12px 10px; color: #a8b5d8; font-size: 12px; font-weight: 650; }
+.sidebar-nav { display: grid; gap: 6px; }
+.sidebar-nav__item {
+  display: flex; min-height: 46px; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px;
+  color: #c0cbea; font-size: 15px; transition: background 180ms var(--ease);
+}
+.sidebar-nav__item--active { color: white; background: #354ee8; font-weight: 700; }
+.sidebar-nav__item--disabled { color: #a8b5d8; }
+.nav-soon { margin-left: auto; font-size: 10px; font-weight: 700; }
+.sidebar__bottom { margin-top: auto; }
+.account-menu { position: relative; border-top: 1px solid #39476d; padding-top: 12px; }
+.sidebar-account {
+  display: flex; width: 100%; min-width: 0; align-items: center; gap: 10px; padding: 8px;
+  border: 0; border-radius: 12px; color: inherit; background: transparent; text-align: left;
+}
+.sidebar-account:hover, .sidebar-account[aria-expanded="true"] { background: #25345e; }
+.avatar, .profile-avatar { display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); font-weight: 750; }
+.avatar { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; font-size: 13px; }
+.sidebar-account__details { display: grid; min-width: 0; gap: 2px; font-size: 14px; }
+.sidebar-account__details > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-account__details span { color: #b5c2e2; font-size: 12px; }
+.account-menu__popover {
+  position: absolute; z-index: 10; bottom: calc(100% + 6px); left: 0; width: max(100%, 210px);
+  border: 1px solid var(--line); border-radius: 14px; padding: 8px; color: var(--ink); background: white;
+  box-shadow: 0 12px 32px #18213c1c; animation: appear 180ms var(--ease) both;
+}
+.account-menu__identity { display: grid; gap: 3px; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); padding: 8px; font-size: 14px; }
+.account-menu__identity span { color: var(--muted); font-size: 12px; }
+.account-menu__action { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; border: 0; border-radius: 8px; padding: 10px; color: var(--ink); background: transparent; text-align: left; }
+.account-menu__action:hover { background: var(--accent-soft); }
+.dashboard-main { width: calc(100% - var(--rail)); min-width: 0; margin-left: var(--rail); transition: width 260ms var(--ease), margin-left 260ms var(--ease); }
+.topbar { display: flex; min-height: 68px; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 0 clamp(20px, 3vw, 48px); background: white; }
+.breadcrumb { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.breadcrumb strong { color: var(--ink); font-weight: 650; }
+.dashboard-content { width: min(100%, 1320px); margin: 0 auto; padding: clamp(28px, 4vw, 56px) clamp(20px, 3vw, 48px); }
+.welcome-row { margin-bottom: 28px; animation: appear 360ms var(--ease) both; }
+.welcome-kicker { margin-bottom: 6px; color: var(--accent); font-size: 13px; font-weight: 700; }
+.welcome-row h1 { font-size: clamp(34px, 3.4vw, 48px); line-height: 1.12; letter-spacing: -.055em; }
+.welcome-period { color: var(--accent); }
+.welcome-subtitle { margin-top: 8px; color: var(--muted); font-size: 16px; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.files-panel { min-width: 0; border: 1px solid var(--line); border-radius: 20px; background: white; animation: appear 400ms 60ms var(--ease) both; }
+.files-panel { overflow: hidden; }
+.files-panel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.files-panel__title, .profile-heading { display: flex; align-items: center; gap: 12px; }
+.files-panel__title h2, .profile-heading h2 { font-size: 21px; letter-spacing: -.035em; }
+.files-panel__icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; color: var(--accent); background: var(--accent-soft); }
+.availability-label { flex-shrink: 0; border-radius: 20px; padding: 5px 10px; color: #4d5f79; background: #edf1f7; font-size: 12px; font-weight: 650; }
+.files-panel__empty { display: flex; min-height: 350px; flex-direction: column; align-items: center; justify-content: center; padding: 20px 24px 34px; text-align: center; }
+.files-panel__art {
+  display: grid; width: min(100%, 390px); place-items: center; margin-bottom: 4px;
+  background: radial-gradient(ellipse at center, #e6f1ff 0%, transparent 68%);
+}
+.files-panel__art img { display: block; width: 100%; height: auto; }
+.files-panel__empty h3 { margin: 0; font-size: 22px; letter-spacing: -.035em; }
+.files-panel__empty p { max-width: 340px; margin-top: 7px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.profile-dialog {
+  width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0;
+  border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: white;
+  box-shadow: 0 24px 80px #101b4b40;
+}
+.profile-dialog[open] { animation: appear 240ms var(--ease) both; }
+.profile-dialog::backdrop { background: #101b4b65; backdrop-filter: blur(4px); }
+.profile-dialog__content { padding: clamp(20px, 4vw, 30px); }
+.profile-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.profile-dialog__close { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 0; border-radius: 10px; color: var(--muted); background: #f0f3f9; }
+.profile-dialog__close:hover { color: var(--ink); background: var(--accent-soft); }
+.profile-avatar { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; font-size: 15px; }
+.profile-heading p { margin-top: 2px; color: var(--muted); font-size: 13px; }
+.profile-list { display: grid; margin: 20px 0 0; }
+.profile-list > div { display: grid; gap: 5px; border-top: 1px solid var(--line); padding: 13px 0; }
+.profile-list > div:last-child { padding-bottom: 0; }
+.profile-list dt { color: var(--muted); font-size: 13px; }
+.profile-list dd { margin: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+.role-pill { display: inline-block; border-radius: 20px; padding: 4px 10px; color: var(--accent); background: var(--accent-soft); font-size: 11px; font-weight: 700; }
+.sidebar-backdrop, .mobile-sidebar-toggle { display: none; }
+@media (min-width: 761px) and (max-width: 1050px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .profile-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+}
+@media (min-width: 761px) {
+  .dashboard--collapsed .sidebar__brand, .dashboard--collapsed .sidebar__section-label,
+  .dashboard--collapsed .sidebar-nav__label, .dashboard--collapsed .nav-soon,
+  .dashboard--collapsed .sidebar-account__details { display: none; }
+  .dashboard--collapsed .sidebar__header, .dashboard--collapsed .sidebar-nav__item,
+  .dashboard--collapsed .sidebar-account { justify-content: center; }
+  .dashboard--collapsed .sidebar-nav__item { padding: 0; }
+}
+@media (max-width: 760px) {
+  .sidebar { width: min(248px, 85vw); height: 100dvh; }
+  .dashboard--collapsed .sidebar { transform: translateX(-100%); visibility: hidden; }
+  .dashboard-main, .dashboard--collapsed .dashboard-main { width: 100%; margin-left: 0; }
+  .mobile-sidebar-toggle { display: grid; }
+  .sidebar-backdrop { position: fixed; z-index: 8; inset: 0 0 0 min(248px, 85vw); display: block; border: 0; background: #18213c65; }
+  .dashboard-grid { grid-template-columns: 1fr; gap: 16px; }
+  .files-panel__header { padding: 18px; }
+  .files-panel__empty { min-height: 290px; padding: 12px 16px 24px; }
+  .files-panel__art { max-width: 310px; }
+}
+
+body { background: #e0e4ee; }
+.figma-frame { position: relative; width: 1440px; height: 900px; overflow: hidden; margin-bottom: 32px; }
+.figma-frame .access-page, .figma-frame .dashboard { min-height: 900px; }
+.figma-frame .access-layout { min-height: 764px; }
+.figma-frame .sidebar { position: absolute; }
+.profile-reference-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #101b4b65; }
+.profile-reference-overlay .profile-dialog { position: relative; }
+</style></head><body><div class="figma-frame" data-name="Sign in"><main class="access-page"><header class="access-header"><span class="brand"><svg class="brand__mark" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#354ee8"/><path d="M8 11h7l5 13 5-13h7L22.5 30h-5z" fill="#fff"/><path d="m20 24 3-8 3 5-4 9h-4z" fill="#95d8ff"/></svg><span class="brand__name">vaultline</span></span></header>
+    <div class="access-layout"><section class="access-form"><div class="access-form__inner">
+    <h1>Sign in to Vaultline</h1>
+    <p class="access-description">Enter your account details to open your file workspace.</p>
+    <div class="auth-form "><div class="form-field"><label>Email address</label><input></div><div class="form-field"><label>Password</label><input></div>
+    
+    <div class="button button--primary">Sign in to workspace</div></div>
+    <div class="access-footer">New to Vaultline? <a>Create an account</a></div>
+    </div></section><aside class="access-visual"><div class="access-visual__grid"></div>
+    <div class="access-visual__heading"><span class="visual-dot"></span> Vaultline workspace</div>
+    <div class="access-visual__art"><img class="workspace-drawing" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjAgNDcwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ2xhc3MiIHgxPSIxMzAiIHkxPSI5MCIgeDI9IjM1MCIgeTI9IjMyNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjZDJmNGZmIi8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiM3N2M5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzOTc4ZjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImZhY2UiIHgxPSIxNjAiIHkxPSIxMzUiIHgyPSIzNjUiIHkyPSIzNjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzY0YjlmZiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiMzMTZlZWIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyNTNiYjEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImVkZ2UiIHgxPSIxMTAiIHkxPSIyNTAiIHgyPSI0MTAiIHkyPSIzMzAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzRiOWZmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE5MmU5MSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0ibGlnaHQiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjODBjYWZmIiBzdG9wLW9wYWNpdHk9Ii40Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjODBjYWZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxlbGxpcHNlIGN4PSIyODAiIGN5PSIyMzUiIHJ4PSIyNTAiIHJ5PSIyMjAiIGZpbGw9InVybCgjbGlnaHQpIi8+CiAgPGcgc3Ryb2tlPSIjOWFkN2ZmIiBzdHJva2Utb3BhY2l0eT0iLjQ4IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNyI+CiAgICA8cGF0aCBkPSJtNTcgMzI2IDIyMiAxMjggMjI1LTEzME03OCAzMTRsMjAxIDExNiAyMDQtMTE4TTEwMiAzMDBsMTc4IDEwMyAxODAtMTA0Ii8+CiAgICA8cGF0aCBkPSJNMTIxIDEzMnYxODNNNDM1IDEzNXYxNzdNMjgxIDQwdjE2ME0xNTUgMTExbDEyNi03MyAxNTMgODgiLz4KICA8L2c+CiAgPGcgc3Ryb2tlPSIjYjdlNWZmIiBzdHJva2Utb3BhY2l0eT0iLjg1IiBzdHJva2Utd2lkdGg9IjEuNSI+CiAgICA8cGF0aCBkPSJNNTcgMTc5aDIwbS0xMC0xMHYyME00ODMgMjMzaDIwbS0xMC0xMHYyME05MyAzNTRsOC0xNG0tNCA3IDE2MiA5NG0tNC03IDggMTRNMzAwIDQ0MGwxNjEtOTNtLTE2NSA4NiA4IDE0bTE1My0xMDcgOCAxNCIvPgogIDwvZz4KICA8ZyBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Im0xMDYgMzE2IDE3NC0xMDAgMTc0IDEwMC0xNzQgMTAxeiIgZmlsbD0idXJsKCNlZGdlKSIgc3Ryb2tlPSIjOWNkOWZmIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxwYXRoIGQ9Im0xMDYgMzE2IDE3NCAxMDF2MTNMMTA2IDMyOXoiIGZpbGw9IiMyOTU3YmIiIHN0cm9rZT0iIzhmZDFmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDxwYXRoIGQ9Im0yODAgNDE3IDE3NC0xMDF2MTNsLTE3NCAxMDF6IiBmaWxsPSIjMWEzMThkIiBzdHJva2U9IiM4ZmQxZmYiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMTI4IDMxNiAxNTItODggMTUyIDg4LTE1MiA4OHoiIHN0cm9rZT0iI2E2ZGZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii42NSIvPgogICAgPGcgc3Ryb2tlPSIjYmNlYWZmIiBzdHJva2Utd2lkdGg9IjEuNyI+CiAgICAgIDxwYXRoIGQ9Im0yNDUgNjMgMTQ2IDg0djE2OGwtMTQ2LTg0eiIgZmlsbD0idXJsKCNmYWNlKSIvPgogICAgICA8cGF0aCBkPSJtMjQ1IDYzIDEzLTggMTQ2IDg0LTEzIDh6IiBmaWxsPSJ1cmwoI2dsYXNzKSIvPgogICAgICA8cGF0aCBkPSJtMzkxIDE0NyAxMy04djE2OGwtMTMgOHoiIGZpbGw9IiMyNDQ3YWUiLz4KICAgICAgPHBhdGggZD0ibTIxMSA4MyAxNDYgODR2MTY4bC0xNDYtODR6IiBmaWxsPSJ1cmwoI2ZhY2UpIi8+CiAgICAgIDxwYXRoIGQ9Im0yMTEgODMgMTMtOCAxNDYgODQtMTMgOHoiIGZpbGw9InVybCgjZ2xhc3MpIi8+CiAgICAgIDxwYXRoIGQ9Im0zNTcgMTY3IDEzLTh2MTY4bC0xMyA4eiIgZmlsbD0iIzI0NDdhZSIvPgogICAgICA8cGF0aCBkPSJtMTc3IDEwMyAxNDYgODR2MTY4bC0xNDYtODR6IiBmaWxsPSJ1cmwoI2ZhY2UpIi8+CiAgICAgIDxwYXRoIGQ9Im0xNzcgMTAzIDEzLTggMTQ2IDg0LTEzIDh6IiBmaWxsPSJ1cmwoI2dsYXNzKSIvPgogICAgICA8cGF0aCBkPSJtMzIzIDE4NyAxMy04djE2OGwtMTMgOHoiIGZpbGw9IiMyNDQ3YWUiLz4KICAgICAgPHBhdGggZD0ibTE0MyAxMjMgMTQ2IDg0djE2OGwtMTQ2LTg0eiIgZmlsbD0idXJsKCNmYWNlKSIvPgogICAgICA8cGF0aCBkPSJtMTQzIDEyMyAxMy04IDE0NiA4NC0xMyA4eiIgZmlsbD0idXJsKCNnbGFzcykiLz4KICAgICAgPHBhdGggZD0ibTI4OSAyMDcgMTMtOHYxNjhsLTEzIDh6IiBmaWxsPSIjMjQ0N2FlIi8+CiAgICAgIDxwYXRoIGQ9Im0xNjAgMTUxIDExMSA2NHYxMzBsLTExMS02NHoiIGZpbGw9IiMyMTRhYjciIGZpbGwtb3BhY2l0eT0iLjU1Ii8+CiAgICAgIDxwYXRoIGQ9Im0xNzQgMTgwIDc5IDQ2bS03OS0yOCA3OSA0Nm0tNzktMjggNTAgMjkiIHN0cm9rZT0iI2E3ZGRmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4K"></div>
+    <div class="access-visual__caption"><p>Space for your files.</p><span>A private workspace, designed to stay organized.</span></div>
+    </aside></div></main></div>
+<div class="figma-frame" data-name="Registration"><main class="access-page"><header class="access-header"><span class="brand"><svg class="brand__mark" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#354ee8"/><path d="M8 11h7l5 13 5-13h7L22.5 30h-5z" fill="#fff"/><path d="m20 24 3-8 3 5-4 9h-4z" fill="#95d8ff"/></svg><span class="brand__name">vaultline</span></span></header>
+    <div class="access-layout"><section class="access-form"><div class="access-form__inner">
+    <h1>Create an account</h1>
+    <p class="access-description">Set up your Vaultline account to get started.</p>
+    <div class="auth-form auth-form--register"><div class="form-field"><label>Your name</label><input></div><div class="form-field"><label>Email address</label><input></div><div class="form-field"><label>Create a password</label><input></div>
+    <p class="password-hint">12 characters minimum · up to 72 UTF-8 bytes</p>
+    <div class="button button--primary">Create your account</div></div>
+    <div class="access-footer">Already have an account? <a>Sign in</a></div>
+    </div></section><aside class="access-visual"><div class="access-visual__grid"></div>
+    <div class="access-visual__heading"><span class="visual-dot"></span> Vaultline workspace</div>
+    <div class="access-visual__art"><img class="workspace-drawing" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjAgNDcwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ2xhc3MiIHgxPSIxMzAiIHkxPSI5MCIgeDI9IjM1MCIgeTI9IjMyNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjZDJmNGZmIi8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiM3N2M5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzOTc4ZjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImZhY2UiIHgxPSIxNjAiIHkxPSIxMzUiIHgyPSIzNjUiIHkyPSIzNjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzY0YjlmZiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiMzMTZlZWIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyNTNiYjEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImVkZ2UiIHgxPSIxMTAiIHkxPSIyNTAiIHgyPSI0MTAiIHkyPSIzMzAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzRiOWZmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE5MmU5MSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0ibGlnaHQiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjODBjYWZmIiBzdG9wLW9wYWNpdHk9Ii40Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjODBjYWZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxlbGxpcHNlIGN4PSIyODAiIGN5PSIyMzUiIHJ4PSIyNTAiIHJ5PSIyMjAiIGZpbGw9InVybCgjbGlnaHQpIi8+CiAgPGcgc3Ryb2tlPSIjOWFkN2ZmIiBzdHJva2Utb3BhY2l0eT0iLjQ4IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNyI+CiAgICA8cGF0aCBkPSJtNTcgMzI2IDIyMiAxMjggMjI1LTEzME03OCAzMTRsMjAxIDExNiAyMDQtMTE4TTEwMiAzMDBsMTc4IDEwMyAxODAtMTA0Ii8+CiAgICA8cGF0aCBkPSJNMTIxIDEzMnYxODNNNDM1IDEzNXYxNzdNMjgxIDQwdjE2ME0xNTUgMTExbDEyNi03MyAxNTMgODgiLz4KICA8L2c+CiAgPGcgc3Ryb2tlPSIjYjdlNWZmIiBzdHJva2Utb3BhY2l0eT0iLjg1IiBzdHJva2Utd2lkdGg9IjEuNSI+CiAgICA8cGF0aCBkPSJNNTcgMTc5aDIwbS0xMC0xMHYyME00ODMgMjMzaDIwbS0xMC0xMHYyME05MyAzNTRsOC0xNG0tNCA3IDE2MiA5NG0tNC03IDggMTRNMzAwIDQ0MGwxNjEtOTNtLTE2NSA4NiA4IDE0bTE1My0xMDcgOCAxNCIvPgogIDwvZz4KICA8ZyBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Im0xMDYgMzE2IDE3NC0xMDAgMTc0IDEwMC0xNzQgMTAxeiIgZmlsbD0idXJsKCNlZGdlKSIgc3Ryb2tlPSIjOWNkOWZmIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxwYXRoIGQ9Im0xMDYgMzE2IDE3NCAxMDF2MTNMMTA2IDMyOXoiIGZpbGw9IiMyOTU3YmIiIHN0cm9rZT0iIzhmZDFmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDxwYXRoIGQ9Im0yODAgNDE3IDE3NC0xMDF2MTNsLTE3NCAxMDF6IiBmaWxsPSIjMWEzMThkIiBzdHJva2U9IiM4ZmQxZmYiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMTI4IDMxNiAxNTItODggMTUyIDg4LTE1MiA4OHoiIHN0cm9rZT0iI2E2ZGZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii42NSIvPgogICAgPGcgc3Ryb2tlPSIjYmNlYWZmIiBzdHJva2Utd2lkdGg9IjEuNyI+CiAgICAgIDxwYXRoIGQ9Im0yNDUgNjMgMTQ2IDg0djE2OGwtMTQ2LTg0eiIgZmlsbD0idXJsKCNmYWNlKSIvPgogICAgICA8cGF0aCBkPSJtMjQ1IDYzIDEzLTggMTQ2IDg0LTEzIDh6IiBmaWxsPSJ1cmwoI2dsYXNzKSIvPgogICAgICA8cGF0aCBkPSJtMzkxIDE0NyAxMy04djE2OGwtMTMgOHoiIGZpbGw9IiMyNDQ3YWUiLz4KICAgICAgPHBhdGggZD0ibTIxMSA4MyAxNDYgODR2MTY4bC0xNDYtODR6IiBmaWxsPSJ1cmwoI2ZhY2UpIi8+CiAgICAgIDxwYXRoIGQ9Im0yMTEgODMgMTMtOCAxNDYgODQtMTMgOHoiIGZpbGw9InVybCgjZ2xhc3MpIi8+CiAgICAgIDxwYXRoIGQ9Im0zNTcgMTY3IDEzLTh2MTY4bC0xMyA4eiIgZmlsbD0iIzI0NDdhZSIvPgogICAgICA8cGF0aCBkPSJtMTc3IDEwMyAxNDYgODR2MTY4bC0xNDYtODR6IiBmaWxsPSJ1cmwoI2ZhY2UpIi8+CiAgICAgIDxwYXRoIGQ9Im0xNzcgMTAzIDEzLTggMTQ2IDg0LTEzIDh6IiBmaWxsPSJ1cmwoI2dsYXNzKSIvPgogICAgICA8cGF0aCBkPSJtMzIzIDE4NyAxMy04djE2OGwtMTMgOHoiIGZpbGw9IiMyNDQ3YWUiLz4KICAgICAgPHBhdGggZD0ibTE0MyAxMjMgMTQ2IDg0djE2OGwtMTQ2LTg0eiIgZmlsbD0idXJsKCNmYWNlKSIvPgogICAgICA8cGF0aCBkPSJtMTQzIDEyMyAxMy04IDE0NiA4NC0xMyA4eiIgZmlsbD0idXJsKCNnbGFzcykiLz4KICAgICAgPHBhdGggZD0ibTI4OSAyMDcgMTMtOHYxNjhsLTEzIDh6IiBmaWxsPSIjMjQ0N2FlIi8+CiAgICAgIDxwYXRoIGQ9Im0xNjAgMTUxIDExMSA2NHYxMzBsLTExMS02NHoiIGZpbGw9IiMyMTRhYjciIGZpbGwtb3BhY2l0eT0iLjU1Ii8+CiAgICAgIDxwYXRoIGQ9Im0xNzQgMTgwIDc5IDQ2bS03OS0yOCA3OSA0Nm0tNzktMjggNTAgMjkiIHN0cm9rZT0iI2E3ZGRmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4K"></div>
+    <div class="access-visual__caption"><p>Space for your files.</p><span>A private workspace, designed to stay organized.</span></div>
+    </aside></div></main></div><div class="figma-frame" data-name="Dashboard"><main class="dashboard"><aside class="sidebar"><div class="sidebar__header"><div class="sidebar__brand"><span class="brand"><svg class="brand__mark" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#354ee8"/><path d="M8 11h7l5 13 5-13h7L22.5 30h-5z" fill="#fff"/><path d="m20 24 3-8 3 5-4 9h-4z" fill="#95d8ff"/></svg><span class="brand__name">vaultline</span></span></div><div class="sidebar-toggle"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-left lucide-sidebar ui-icon" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg></div></div>
+  <div class="sidebar__section-label">WORKSPACE</div><nav class="sidebar-nav"><div class="sidebar-nav__item sidebar-nav__item--active"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-grid ui-icon" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg> Overview</div>
+  <div class="sidebar-nav__item sidebar-nav__item--disabled"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder ui-icon" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg> Files <span class="nav-soon">SOON</span></div></nav>
+  <div class="sidebar__bottom"><div class="account-menu"><div class="sidebar-account"><span class="avatar">AM</span><span class="sidebar-account__details"><strong>Alex Morgan</strong><span>alex@example.com</span></span></div></div></div></aside>
+  <section class="dashboard-main"><header class="topbar"><div class="breadcrumb"><span>Workspace</span> / <strong>Overview</strong></div></header>
+  <div class="dashboard-content"><div class="welcome-row"><p class="welcome-kicker">Workspace</p><h1>Overview<span class="welcome-period">.</span></h1><p class="welcome-subtitle">Welcome back, Alex.</p></div>
+  <div class="dashboard-grid"><section class="files-panel"><div class="files-panel__header"><div class="files-panel__title"><span class="files-panel__icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder ui-icon" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg></span><h2>Files &amp; folders</h2></div><span class="availability-label">Coming soon</span></div>
+  <div class="files-panel__empty"><div class="files-panel__art"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MjAgMjcwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFjayIgeDE9IjEwNCIgeTE9IjEwNyIgeDI9IjMyMCIgeTI9IjE4MCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjOGZiY2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNTI3OWVlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmcm9udCIgeDE9IjEwNiIgeTE9IjEzMiIgeDI9IjMxMCIgeTI9IjIyNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjYThmMGU0Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiM2MWQ1YzUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzOWFlYjUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InBhcGVyIiB4MT0iMTYwIiB5MT0iNzciIHgyPSIyNTAiIHkyPSIxNTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2ZmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q2ZTVmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPGcgc3Ryb2tlPSIjYWJjMmU4IiBzdHJva2Utd2lkdGg9IjEiPgogICAgPGVsbGlwc2UgY3g9IjIxMyIgY3k9IjE0NyIgcng9IjE3MiIgcnk9Ijk3IiBzdHJva2Utb3BhY2l0eT0iLjQ4Ii8+CiAgICA8ZWxsaXBzZSBjeD0iMjEzIiBjeT0iMTQ3IiByeD0iMTUxIiByeT0iODMiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS1kYXNoYXJyYXk9IjMgNSIvPgogICAgPHBhdGggZD0iTTM0IDE0N2gxOW0tOS05djE4bTMyMi01MGgxOG0tOS05djE4TTc2IDIxNGw4LTRtMjU0LTEzIDggNCIvPgogIDwvZz4KICA8ZWxsaXBzZSBjeD0iMjE2IiBjeT0iMjIwIiByeD0iMTExIiByeT0iMTUiIGZpbGw9IiM4MjllY2YiIGZpbGwtb3BhY2l0eT0iLjIiLz4KICA8ZyBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Im05NSAxMTkgODYtNDIgMzYgMTUgMjUtMTIgMTEyIDUwLTE0MCA3MC0xMTktNTV6IiBmaWxsPSJ1cmwoI2JhY2spIiBzdHJva2U9IiM0NzczZDMiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtOTUgMTE5IDExOSA1NSAxNDAtNjR2MjBsLTE0MCA3MC0xMTktNTV6IiBmaWxsPSIjNTM3OGRhIiBzdHJva2U9IiM0NzczZDMiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMTM3IDEwOCA5Mi00NCA3NSAzNC05NCA0N3oiIGZpbGw9IiM5MWIxZjUiIHN0cm9rZT0iIzY2ODlkZiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDxwYXRoIGQ9Im0xNDggOTkgODktNDMgNzIgMzMtOTQgNDZ6IiBmaWxsPSJ1cmwoI3BhcGVyKSIgc3Ryb2tlPSIjNzM5OWUxIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHBhdGggZD0ibTE2MiA5MSA4MS0zOSA3MSAzMi04NyA0M3oiIGZpbGw9InVybCgjcGFwZXIpIiBzdHJva2U9IiM3Mzk5ZTEiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMTgwIDkyIDU5LTI4bS00OCAzNCA1OS0yOG0tNDggMzQgMzktMTkiIHN0cm9rZT0iIzkzYjRlYyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDxwYXRoIGQ9Im05NSAxMjkgMTE5IDU1IDE0MC02Ni0yNiA2OS0xMTYgNTctMTA3LTUweiIgZmlsbD0idXJsKCNmcm9udCkiIHN0cm9rZT0iIzMyOWNhYSIgc3Ryb2tlLXdpZHRoPSIxLjciLz4KICAgIDxwYXRoIGQ9Im05NSAxMjkgMTE5IDU1LTIgNjAtMTA3LTUweiIgZmlsbD0iIzdjZGRjZiIgc3Ryb2tlPSIjMzI5Y2FhIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHBhdGggZD0ibTIxNCAxODQgMTQwLTY2LTI2IDY5LTExNiA1N3oiIGZpbGw9InVybCgjZnJvbnQpIiBzdHJva2U9IiMzMjljYWEiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMjI5IDIwMCA3Ni0zNiIgc3Ryb2tlPSIjZGNmZmY0IiBzdHJva2Utb3BhY2l0eT0iLjgiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8cGF0aCBkPSJtMTEyIDE1MSA3NyAzNiIgc3Ryb2tlPSIjYzZmZmYwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwvZz4KICA8ZyBmaWxsPSIjNmU5MWU4Ij48Y2lyY2xlIGN4PSI3OCIgY3k9IjEwNCIgcj0iMyIvPjxjaXJjbGUgY3g9IjM0NiIgY3k9IjE5NyIgcj0iMyIvPjwvZz4KPC9zdmc+Cg=="></div><h3>Your file space</h3><p>Files and folders will appear here when uploads are available.</p></div></section>
+  </div>
+  </div></section></main></div>
+<div class="figma-frame" data-name="Profile dialog"><main class="dashboard"><aside class="sidebar"><div class="sidebar__header"><div class="sidebar__brand"><span class="brand"><svg class="brand__mark" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#354ee8"/><path d="M8 11h7l5 13 5-13h7L22.5 30h-5z" fill="#fff"/><path d="m20 24 3-8 3 5-4 9h-4z" fill="#95d8ff"/></svg><span class="brand__name">vaultline</span></span></div><div class="sidebar-toggle"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-left lucide-sidebar ui-icon" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg></div></div>
+  <div class="sidebar__section-label">WORKSPACE</div><nav class="sidebar-nav"><div class="sidebar-nav__item sidebar-nav__item--active"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-grid ui-icon" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg> Overview</div>
+  <div class="sidebar-nav__item sidebar-nav__item--disabled"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder ui-icon" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg> Files <span class="nav-soon">SOON</span></div></nav>
+  <div class="sidebar__bottom"><div class="account-menu"><div class="sidebar-account"><span class="avatar">AM</span><span class="sidebar-account__details"><strong>Alex Morgan</strong><span>alex@example.com</span></span></div></div></div></aside>
+  <section class="dashboard-main"><header class="topbar"><div class="breadcrumb"><span>Workspace</span> / <strong>Overview</strong></div></header>
+  <div class="dashboard-content"><div class="welcome-row"><p class="welcome-kicker">Workspace</p><h1>Overview<span class="welcome-period">.</span></h1><p class="welcome-subtitle">Welcome back, Alex.</p></div>
+  <div class="dashboard-grid"><section class="files-panel"><div class="files-panel__header"><div class="files-panel__title"><span class="files-panel__icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder ui-icon" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg></span><h2>Files &amp; folders</h2></div><span class="availability-label">Coming soon</span></div>
+  <div class="files-panel__empty"><div class="files-panel__art"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MjAgMjcwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFjayIgeDE9IjEwNCIgeTE9IjEwNyIgeDI9IjMyMCIgeTI9IjE4MCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjOGZiY2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNTI3OWVlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmcm9udCIgeDE9IjEwNiIgeTE9IjEzMiIgeDI9IjMxMCIgeTI9IjIyNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjYThmMGU0Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiM2MWQ1YzUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzOWFlYjUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InBhcGVyIiB4MT0iMTYwIiB5MT0iNzciIHgyPSIyNTAiIHkyPSIxNTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2ZmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q2ZTVmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPGcgc3Ryb2tlPSIjYWJjMmU4IiBzdHJva2Utd2lkdGg9IjEiPgogICAgPGVsbGlwc2UgY3g9IjIxMyIgY3k9IjE0NyIgcng9IjE3MiIgcnk9Ijk3IiBzdHJva2Utb3BhY2l0eT0iLjQ4Ii8+CiAgICA8ZWxsaXBzZSBjeD0iMjEzIiBjeT0iMTQ3IiByeD0iMTUxIiByeT0iODMiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS1kYXNoYXJyYXk9IjMgNSIvPgogICAgPHBhdGggZD0iTTM0IDE0N2gxOW0tOS05djE4bTMyMi01MGgxOG0tOS05djE4TTc2IDIxNGw4LTRtMjU0LTEzIDggNCIvPgogIDwvZz4KICA8ZWxsaXBzZSBjeD0iMjE2IiBjeT0iMjIwIiByeD0iMTExIiByeT0iMTUiIGZpbGw9IiM4MjllY2YiIGZpbGwtb3BhY2l0eT0iLjIiLz4KICA8ZyBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Im05NSAxMTkgODYtNDIgMzYgMTUgMjUtMTIgMTEyIDUwLTE0MCA3MC0xMTktNTV6IiBmaWxsPSJ1cmwoI2JhY2spIiBzdHJva2U9IiM0NzczZDMiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtOTUgMTE5IDExOSA1NSAxNDAtNjR2MjBsLTE0MCA3MC0xMTktNTV6IiBmaWxsPSIjNTM3OGRhIiBzdHJva2U9IiM0NzczZDMiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMTM3IDEwOCA5Mi00NCA3NSAzNC05NCA0N3oiIGZpbGw9IiM5MWIxZjUiIHN0cm9rZT0iIzY2ODlkZiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDxwYXRoIGQ9Im0xNDggOTkgODktNDMgNzIgMzMtOTQgNDZ6IiBmaWxsPSJ1cmwoI3BhcGVyKSIgc3Ryb2tlPSIjNzM5OWUxIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHBhdGggZD0ibTE2MiA5MSA4MS0zOSA3MSAzMi04NyA0M3oiIGZpbGw9InVybCgjcGFwZXIpIiBzdHJva2U9IiM3Mzk5ZTEiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMTgwIDkyIDU5LTI4bS00OCAzNCA1OS0yOG0tNDggMzQgMzktMTkiIHN0cm9rZT0iIzkzYjRlYyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDxwYXRoIGQ9Im05NSAxMjkgMTE5IDU1IDE0MC02Ni0yNiA2OS0xMTYgNTctMTA3LTUweiIgZmlsbD0idXJsKCNmcm9udCkiIHN0cm9rZT0iIzMyOWNhYSIgc3Ryb2tlLXdpZHRoPSIxLjciLz4KICAgIDxwYXRoIGQ9Im05NSAxMjkgMTE5IDU1LTIgNjAtMTA3LTUweiIgZmlsbD0iIzdjZGRjZiIgc3Ryb2tlPSIjMzI5Y2FhIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHBhdGggZD0ibTIxNCAxODQgMTQwLTY2LTI2IDY5LTExNiA1N3oiIGZpbGw9InVybCgjZnJvbnQpIiBzdHJva2U9IiMzMjljYWEiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8cGF0aCBkPSJtMjI5IDIwMCA3Ni0zNiIgc3Ryb2tlPSIjZGNmZmY0IiBzdHJva2Utb3BhY2l0eT0iLjgiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8cGF0aCBkPSJtMTEyIDE1MSA3NyAzNiIgc3Ryb2tlPSIjYzZmZmYwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwvZz4KICA8ZyBmaWxsPSIjNmU5MWU4Ij48Y2lyY2xlIGN4PSI3OCIgY3k9IjEwNCIgcj0iMyIvPjxjaXJjbGUgY3g9IjM0NiIgY3k9IjE5NyIgcj0iMyIvPjwvZz4KPC9zdmc+Cg=="></div><h3>Your file space</h3><p>Files and folders will appear here when uploads are available.</p></div></section>
+  </div>
+  </div></section></main><div class="profile-reference-overlay"><div class="profile-dialog">
+  <div class="profile-dialog__content"><div class="profile-dialog__header"><div class="profile-heading">
+  <span class="profile-avatar">AM</span><div><h2>Your profile</h2><p>Account details</p></div></div></div>
+  <dl class="profile-list"><div><dt>Full name</dt><dd>Alex Morgan</dd></div><div><dt>Email address</dt><dd>alex@example.com</dd></div><div><dt>Account type</dt><dd>USER</dd></div><div><dt>Member since</dt><dd>January 2026</dd></div></dl>
+  </div></div></div></div></body></html>

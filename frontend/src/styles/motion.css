@@ -1,0 +1,54 @@
+:root {
+  --spring: cubic-bezier(.2, 1.45, .35, 1);
+  --settle: cubic-bezier(.2, .8, .25, 1);
+}
+
+.route-transition {
+  position: fixed; z-index: 50; inset: 0; display: grid; place-items: center;
+  pointer-events: none; background: radial-gradient(ellipse at 50% 45%, #e0e7ff, #f3f5fa 65%);
+  animation: route-curtain 650ms var(--settle) both;
+}
+.route-transition__mark {
+  display: block; width: 52px; height: 52px; color: var(--accent);
+  animation: mark-settle 500ms var(--spring) both;
+}
+.route-transition__mark svg { display: block; width: 100%; height: 100%; }
+.route-transition--initial { animation-duration: 1100ms; }
+.route-transition--initial .route-transition__mark { animation-duration: 900ms; }
+@keyframes route-curtain {
+  0%, 18% { clip-path: inset(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { clip-path: inset(0 0 100% 0 round 0 0 42% 42%); opacity: 0; visibility: hidden; }
+}
+@keyframes mark-settle {
+  0% { transform: scale(.72); opacity: 0; }
+  45% { transform: scale(1.08); opacity: 1; }
+  75% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.92); opacity: 0; }
+}
+@keyframes surface-settle {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.003); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.access-form__inner, .files-panel, .info-card {
+  animation-name: surface-settle; animation-duration: 520ms; animation-timing-function: var(--settle);
+}
+.button, .sidebar-toggle, .mobile-sidebar-toggle, .sidebar-account, .account-menu__action {
+  transition: transform 240ms var(--spring), background 180ms var(--settle), box-shadow 220ms var(--settle);
+}
+@media (hover: hover) {
+  .button:not(:disabled):hover { transform: translateY(-2px) scale(1.012); }
+  .sidebar-toggle:hover, .mobile-sidebar-toggle:hover { transform: scale(1.06); }
+}
+.button:not(:disabled):active, .sidebar-toggle:active, .mobile-sidebar-toggle:active,
+.sidebar-account:active, .account-menu__action:active { transform: scale(.95); }
+.form-field input { transition: border-color 180ms var(--settle), box-shadow 220ms var(--settle); }
+.form-field input:focus { box-shadow: 0 0 0 4px #354ee81c; }
+.access-footer a, .sidebar-nav__item { transition: color 180ms var(--settle), background 180ms var(--settle); }
+.sidebar { transition: width 320ms var(--spring), transform 320ms var(--spring); }
+.dashboard-main { transition: width 320ms var(--spring), margin-left 320ms var(--spring); }
+@media (prefers-reduced-motion: reduce) {
+  .route-transition { display: none; }
+  *, *::before, *::after { animation-iteration-count: 1 !important; }
+}
