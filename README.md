@@ -56,11 +56,12 @@ The term **distributed** refers to the overall application architecture and its 
 The project is at the initial analysis, design, and application scaffolding stage. The repository currently contains:
 
 - A Java 21 Spring Boot application skeleton and Maven Wrapper.
+- A React + TypeScript frontend for account registration, login and an authenticated dashboard.
 - Environment-based PostgreSQL profiles, Flyway migrations for users/folders/files and database integration tests.
 - Docker Compose services for PostgreSQL and one MinIO instance, with persistent named volumes and a private development bucket.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. Compose provisions local PostgreSQL and MinIO, but the file API, application-level MinIO integration, RabbitMQ, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
+PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. The file API, MinIO/RabbitMQ integrations, workers, Docker/Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -72,7 +73,8 @@ Binary file contents are stored in S3-compatible MinIO storage, while PostgreSQL
 
 | Component or technology | Responsibility |
 |---|---|
-| Java 21, Spring Boot, Maven | Backend platform and build tooling; planned REST endpoints, validation, authorization, and upload/download coordination |
+| Java 21, Spring Boot, Maven | Backend platform and build tooling; authentication, persistence, validation and authorization are implemented, while file REST endpoints remain planned |
+| React, TypeScript, Vite | Login/register, protected dashboard and API client for the current JWT authentication endpoints |
 | PostgreSQL | Users, file and folder metadata, object keys, processing status, and timestamps |
 | MinIO | Single storage service for binary file contents and generated artifacts such as thumbnails |
 | RabbitMQ | Queueing and distributing processing tasks, supporting retries and failure recovery |
@@ -92,7 +94,7 @@ Binary file contents are stored in S3-compatible MinIO storage, while PostgreSQL
 - The API and workers have separate responsibilities, allowing worker capacity to scale independently of API capacity.
 - Docker Compose provides PostgreSQL and a single MinIO service for local development. Kubernetes is planned to demonstrate application and worker recovery and scaling; MinIO remains a single storage service.
 
-Docker Compose provides the local PostgreSQL and single-node MinIO development services. Kubernetes deployment and worker orchestration remain planned. Implementation details may evolve through experiments while preserving the scope constraints above.
+These are design intentions. Implementation details may evolve through experiments while preserving the scope constraints above.
 
 ## Setup, execution, and testing
 
@@ -167,6 +169,26 @@ Set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standa
 Registration normalizes the email, trims the name and assigns USER. Passwords require at least 12 characters and at most 72 UTF-8 bytes and are hashed with BCrypt. Invalid input returns 400, duplicate email returns 409, and incorrect credentials or invalid Bearer tokens return 401. Auth errors use a JSON object with `code` and `message`. Field validation errors also include a `fieldErrors` object, for example `{"email":"Enter a valid email address.","name":"Name is required."}`. Login issues an HS256 JWT with the user UUID as subject and expiresIn of 900 seconds. Spring Security checks the signature, issuer, audience and expiration on protected requests. Use HTTPS outside local development.
 
 The status probe is public. File and folder repositories expose owner-scoped lookups. When file and folder routes are added, they must derive ownerId from the verified JWT subject and return 404 for missing or foreign resources.
+
+## React frontend (DP-11)
+
+The React and TypeScript application lives in `frontend/`. It implements Login, Register, a protected Dashboard and a shared API client for `POST /api/auth/register`, `POST /api/auth/login` and `GET /api/auth/me`. Registration is followed by a separate sign-in because the backend registration endpoint does not issue a token. The Dashboard shows the authenticated profile and marks file uploads as future functionality because file API routes are not implemented yet.
+
+The frontend reads its API base URL from `VITE_API_BASE_URL` (default: `http://localhost:8080/api`). Copy `frontend/.env.example` to `frontend/.env.local` to override it. The access token is not put in URLs or logs; the browser keeps the current session in `sessionStorage` and clears it on logout or at the API's 15-minute expiry. On page load, the app verifies the stored token through `/api/auth/me`. This MVP has no refresh-token endpoint.
+
+Start the backend after PostgreSQL and its required local environment variables are configured. In the repository root `.env`, set `CORS_ALLOWED_ORIGINS=http://localhost:5173` so the backend permits the Vite development origin. In a separate PowerShell window:
+
+```powershell
+Set-Location frontend
+Copy-Item .env.example .env.local
+npm install
+npm run build
+npm run dev
+```
+
+Open the local address printed by Vite (normally `http://localhost:5173`). Use Node.js 20.19+ or 22.12+ with npm. `npm install` creates `frontend/package-lock.json`; keep that lockfile in Git for reproducible installs. The production bundle is written to `frontend/dist/`.
+
+The frontend module structure, component ownership, design tokens and browser-preview checks are documented in [`frontend/README.md`](frontend/README.md).
 
 ## Verification and evaluation plan
 
