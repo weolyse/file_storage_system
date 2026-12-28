@@ -61,7 +61,7 @@ The project is at the initial analysis, design, and application scaffolding stag
 - Docker Compose services for PostgreSQL and one MinIO instance, with persistent named volumes and a private development bucket.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence, account registration, JWT authentication and a DB readiness endpoint are implemented. The file API, MinIO/RabbitMQ integrations, workers, Docker/Kubernetes, monitoring and end-to-end functionality remain planned.
+PostgreSQL persistence, account registration, JWT authentication, a DB readiness endpoint and backend object storage are implemented. The file API, RabbitMQ integration, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -113,7 +113,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Compose starts PostgreSQL, one MinIO server and a one-shot bucket initializer. PostgreSQL and MinIO images are version-pinned; the MinIO image is built from its pinned upstream release. The MinIO upstream repository was archived in April 2026, so this build is for the local MVP only and must not be treated as a maintained production dependency. PostgreSQL is available at `localhost:5432` by default, MinIO's S3 API at `http://localhost:9000`, and its console at `http://localhost:9001`. Ports are bound to loopback only. The `file-storage` bucket (or `MINIO_BUCKET`) is created idempotently and explicitly private. Health checks gate bucket initialization. The application reads `.env` when started from the repository root; `DB_URL` and `MINIO_ENDPOINT` point it to the host-published service ports. The storage endpoint and bucket are configuration only until the application-level MinIO client is implemented.
+Compose starts PostgreSQL, one MinIO server and a one-shot bucket initializer. PostgreSQL and MinIO images are version-pinned; the MinIO image is built from its pinned upstream release. The MinIO upstream repository was archived in April 2026, so this build is for the local MVP only and must not be treated as a maintained production dependency. PostgreSQL is available at `localhost:5432` by default, MinIO's S3 API at `http://localhost:9000`, and its console at `http://localhost:9001`. Ports are bound to loopback only. The initializer waits for MinIO to be healthy, creates `MINIO_BUCKET` if missing, sets its ACL to private and removes any bucket access policy from the local development bucket. The application reads `.env` when started from the repository root; `DB_URL` and `MINIO_ENDPOINT` point it to the host-published service ports.
 
 Stop the containers without deleting persistent data:
 
@@ -129,7 +129,7 @@ Docker 29.5.3 / Compose 5.1.4: the MinIO image built from the pinned release; Po
 
 ### Database foundation (DP-6)
 
-The backend includes Spring MVC, Bean Validation, Spring Data JPA, PostgreSQL and Flyway. Controller → service → repository → DTO boundaries are present; the readiness endpoint is `GET /api/status`. The application now runs an HTTP server and requires PostgreSQL. File operations and worker integrations remain planned.
+The backend includes Spring MVC, Bean Validation, Spring Data JPA, PostgreSQL and Flyway. Controller → service → repository → DTO boundaries are present; the readiness endpoint is `GET /api/status`. The application now runs an HTTP server and requires PostgreSQL. See [object storage configuration](#object-storage-dp-8) for the backend credentials required at startup.
 
 Use JDK 21 or a compatible newer JDK and Maven (`mvn`; the existing wrapper also requires its distribution configuration). Create an empty PostgreSQL database and export configuration:
 
@@ -169,6 +169,22 @@ Set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standa
 Registration normalizes the email, trims the name and assigns USER. Passwords require at least 12 characters and at most 72 UTF-8 bytes and are hashed with BCrypt. Invalid input returns 400, duplicate email returns 409, and incorrect credentials or invalid Bearer tokens return 401. Auth errors use a JSON object with `code` and `message`. Field validation errors also include a `fieldErrors` object, for example `{"email":"Enter a valid email address.","name":"Name is required."}`. Login issues an HS256 JWT with the user UUID as subject and expiresIn of 900 seconds. Spring Security checks the signature, issuer, audience and expiration on protected requests. Use HTTPS outside local development.
 
 The status probe is public. File and folder repositories expose owner-scoped lookups. When file and folder routes are added, they must derive ownerId from the verified JWT subject and return 404 for missing or foreign resources.
+
+## Object storage (DP-8)
+
+The Spring backend uses one S3-compatible MinIO client. Configure `MINIO_ENDPOINT`, `MINIO_BUCKET` and `MINIO_REGION` in the server environment. Their defaults match local Compose. Set `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY` to credentials scoped to the private bucket. The `local` profile can use the Compose `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` from `.env` for development. Keep these variables on the server.
+
+`ObjectStorageService` allocates a UUID independently of the original filename. The backend can record that key before calling `put` so a retry uses the same key. `get` streams into a caller-owned destination and `delete` is idempotent. File handlers will resolve storage keys from metadata after checking ownership. The storage service operates inside the backend.
+
+The REST error handler maps a missing object to `404 OBJECT_NOT_FOUND` and storage failures to `503 DEPENDENCY_UNAVAILABLE` using the shared `ApiError` format.
+
+With local Compose running and `minio-init` successfully finished, run the storage smoke test from the repository root:
+
+```sh
+mvn -Dtest=ObjectStorageSmokeTest -Dstorage.smoke=true test
+```
+
+The smoke writes a uniquely keyed binary object, compares the downloaded bytes, checks that an anonymous GET is denied, and verifies that the object is missing after deletion. It also checks the exception returned when the endpoint is unreachable.
 
 ## React frontend (DP-11)
 
