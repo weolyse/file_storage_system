@@ -1,0 +1,4 @@
+app:
+  storage:
+    access-key: ${MINIO_ACCESS_KEY:${MINIO_ROOT_USER}}
+    secret-key: ${MINIO_SECRET_KEY:${MINIO_ROOT_PASSWORD}}

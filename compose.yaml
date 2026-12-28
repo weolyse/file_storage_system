@@ -53,6 +53,7 @@ services:
           aws --endpoint-url "$$MINIO_ENDPOINT_INTERNAL" s3api create-bucket --bucket "$$MINIO_BUCKET"
         fi
         aws --endpoint-url "$$MINIO_ENDPOINT_INTERNAL" s3api put-bucket-acl --bucket "$$MINIO_BUCKET" --acl private
+        aws --endpoint-url "$$MINIO_ENDPOINT_INTERNAL" s3api delete-bucket-policy --bucket "$$MINIO_BUCKET"
     environment:
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}

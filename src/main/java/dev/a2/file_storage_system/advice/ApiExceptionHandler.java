@@ -3,6 +3,8 @@ package dev.a2.file_storage_system.advice;
 import dev.a2.file_storage_system.dto.ApiError;
 import dev.a2.file_storage_system.model.exceptions.DuplicateEmailException;
 import dev.a2.file_storage_system.model.exceptions.InvalidPasswordException;
+import dev.a2.file_storage_system.model.exceptions.StorageObjectNotFoundException;
+import dev.a2.file_storage_system.model.exceptions.StorageUnavailableException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -57,6 +59,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler({DataAccessResourceFailureException.class, AuthenticationServiceException.class})
     ResponseEntity<ApiError> unavailable() {
         return error(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE", "Database unavailable.");
+    }
+
+    @ExceptionHandler(StorageObjectNotFoundException.class)
+    ResponseEntity<ApiError> storageObjectNotFound() {
+        return error(HttpStatus.NOT_FOUND, "OBJECT_NOT_FOUND", "Stored object not found.");
+    }
+
+    @ExceptionHandler(StorageUnavailableException.class)
+    ResponseEntity<ApiError> storageUnavailable() {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE", "Object storage unavailable.");
     }
 
     private static ResponseEntity<ApiError> validationError(Map<String, String> fields) {
