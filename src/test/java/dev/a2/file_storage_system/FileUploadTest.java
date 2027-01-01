@@ -1,6 +1,7 @@
 package dev.a2.file_storage_system;
 
 import dev.a2.file_storage_system.model.exceptions.StorageObjectNotFoundException;
+import dev.a2.file_storage_system.model.exceptions.StorageUnavailableException;
 import dev.a2.file_storage_system.repository.StoredFileRepository;
 import dev.a2.file_storage_system.service.ObjectStorageService;
 import java.awt.image.BufferedImage;
@@ -26,6 +27,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.ContentDisposition;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -35,6 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
@@ -42,33 +45,150 @@ class FileUploadTest {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtEncoder encoder;
-    @Autowired ObjectStorageService storage;
+    @MockitoSpyBean ObjectStorageService storage;
     @MockitoSpyBean StoredFileRepository files;
     @Value("${app.jwt.issuer}") String issuer;
     @Value("${app.jwt.audience}") String audience;
     private final UUID owner = UUID.randomUUID();
+    private final UUID other = UUID.randomUUID();
     private final JsonMapper json = JsonMapper.builder().build();
     private final HttpClient client = HttpClient.newHttpClient();
     private String token;
 
     @BeforeEach
     void setup() {
+        token = createUser(owner);
+    }
+
+    private String createUser(UUID id) {
         jdbc.update("insert into users(id,email,password_hash,name) values (?,?, 'test','Upload')",
-                owner, owner + "@example.test");
-        var claims = JwtClaimsSet.builder().subject(owner.toString()).issuer(issuer)
+                id, id + "@example.test");
+        var claims = JwtClaimsSet.builder().subject(id.toString()).issuer(issuer)
                 .audience(java.util.List.of(audience)).expiresAt(Instant.now().plusSeconds(120)).build();
-        token = encoder.encode(JwtEncoderParameters.from(
+        return encoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
 
     @AfterEach
     void cleanup() {
         client.close();
-        for (String key : jdbc.queryForList("select object_key from files where owner_id=?", String.class, owner)) {
+        for (String key : jdbc.queryForList("select object_key from files where owner_id in (?,?)", String.class, owner, other)) {
             storage.delete(UUID.fromString(key));
         }
-        jdbc.update("delete from files where owner_id=?", owner);
-        jdbc.update("delete from users where id=?", owner);
+        jdbc.update("delete from files where owner_id in (?,?)", owner, other);
+        jdbc.update("delete from users where id in (?,?)", owner, other);
+    }
+
+    private HttpResponse<byte[]> request(String method, String path, String bearer) throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/files" + path))
+                .method(method, HttpRequest.BodyPublishers.noBody());
+        if (bearer != null) builder.header("Authorization", "Bearer " + bearer);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private UUID upload(String name, byte[] bytes, String bearer) throws Exception {
+        var response = post(name, "text/plain", bytes, bearer);
+        assertEquals(201, response.statusCode(), response.body());
+        return UUID.fromString(json.readTree(response.body()).get("id").asString());
+    }
+
+    private void assertList(String bearer, UUID... ids) throws Exception {
+        var response = request("GET", "", bearer);
+        assertEquals(200, response.statusCode());
+        var items = json.readTree(response.body()).get("items");
+        assertTrue(items.isArray());
+        assertEquals(ids.length, items.size());
+        for (int i = 0; i < ids.length; i++) {
+            assertEquals(ids[i].toString(), items.get(i).get("id").asString());
+            assertEquals("AVAILABLE", items.get(i).get("state").asString());
+        }
+    }
+
+    @Test
+    void requiresAuthenticationAndHidesMissingFiles() throws Exception {
+        String path = "/" + UUID.randomUUID();
+        assertEquals(401, request("GET", "", null).statusCode());
+        assertEquals(401, request("GET", path, null).statusCode());
+        assertEquals(401, request("GET", path + "/content", null).statusCode());
+        assertEquals(401, request("DELETE", path, null).statusCode());
+        assertList(token);
+        assertHidden(path, token);
+    }
+
+    private void assertHidden(String path, String bearer) throws Exception {
+        for (var response : java.util.List.of(request("GET", path, bearer),
+                request("GET", path + "/content", bearer), request("DELETE", path, bearer))) {
+            assertEquals(404, response.statusCode());
+            assertEquals("FILE_NOT_FOUND", json.readTree(response.body()).get("code").asString());
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "storage.smoke", matches = "true")
+    void isolatesOwnersAndDeletesOriginal() throws Exception {
+        String second = createUser(other);
+        byte[] bytes = "original\r\nстрока 2\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        UUID first = upload("notes.txt", bytes, token);
+        assertList(second);
+        UUID secondFile = upload("notes.txt", "other".getBytes(), second);
+        UUID id = upload("report; v2.txt", bytes, token);
+        String path = "/" + id;
+        assertList(token, id, first);
+        assertList(second, secondFile);
+        assertHidden(path, second);
+        assertHidden("/" + secondFile, token);
+        var metadata = request("GET", path, token);
+        assertEquals(200, metadata.statusCode());
+        assertEquals("report; v2.txt", json.readTree(metadata.body()).get("name").asString());
+        var download = request("GET", path + "/content", token);
+        assertEquals(200, download.statusCode());
+        assertArrayEquals(bytes, download.body());
+        assertEquals("text/plain", download.headers().firstValue("Content-Type").orElseThrow());
+        var disposition = ContentDisposition.parse(download.headers().firstValue("Content-Disposition").orElseThrow());
+        assertTrue(disposition.isAttachment());
+        assertEquals("report_ v2.txt", disposition.getFilename());
+        var key = UUID.fromString(files.findByIdAndOwnerId(id, owner).orElseThrow().getObjectKey());
+        assertEquals(204, request("DELETE", path, token).statusCode());
+        assertTrue(files.findByIdAndOwnerId(id, owner).isEmpty());
+        assertThrows(StorageObjectNotFoundException.class, () -> storage.get(key, OutputStream.nullOutputStream()));
+        assertHidden(path, token);
+        assertList(token, first);
+        assertList(second, secondFile);
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "storage.smoke", matches = "true")
+    void resumesDeletionAfterStorageAndDatabaseFailures() throws Exception {
+        UUID id = upload("notes.txt", "data".getBytes(), token);
+        var key = UUID.fromString(files.findByIdAndOwnerId(id, owner).orElseThrow().getObjectKey());
+        doThrow(new StorageUnavailableException(new java.io.IOException())).doCallRealMethod().when(storage).delete(key);
+        String path = "/" + id;
+        assertEquals(503, request("DELETE", path, token).statusCode());
+        assertEquals("DELETING", files.findByIdAndOwnerId(id, owner).orElseThrow().getStorageStatus());
+        assertList(token);
+        assertEquals(404, request("GET", path + "/content", token).statusCode());
+        assertHidden(path, createUser(other));
+        storage.get(key, OutputStream.nullOutputStream());
+        doThrow(new DataAccessResourceFailureException("test")).when(files).finishDeletion(id, owner);
+        assertEquals(503, request("DELETE", path, token).statusCode());
+        org.mockito.Mockito.reset(files);
+        assertThrows(StorageObjectNotFoundException.class, () -> storage.get(key, OutputStream.nullOutputStream()));
+        assertEquals(204, request("DELETE", path, token).statusCode());
+        assertNoRows();
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "storage.smoke", matches = "true")
+    void onlyOneConcurrentDeleteFinalizesTheFile() throws Exception {
+        UUID id = upload("notes.txt", "data".getBytes(), token);
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/files/" + id))
+                .header("Authorization", "Bearer " + token).DELETE().build();
+        var first = client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+        var second = client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+        int[] statuses = {first.get().statusCode(), second.get().statusCode()};
+        Arrays.sort(statuses);
+        assertArrayEquals(new int[]{204, 404}, statuses);
+        assertNoRows();
     }
 
     @Test
@@ -107,6 +227,10 @@ class FileUploadTest {
         var output = new ByteArrayOutputStream();
         storage.get(UUID.fromString(file.getObjectKey()), output);
         assertArrayEquals(bytes, output.toByteArray());
+        var download = request("GET", "/" + id + "/content", token);
+        assertEquals(200, download.statusCode());
+        assertEquals(type, download.headers().firstValue("Content-Type").orElseThrow());
+        assertArrayEquals(bytes, download.body());
     }
 
     @Test

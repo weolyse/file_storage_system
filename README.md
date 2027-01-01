@@ -61,7 +61,7 @@ The project is at the initial analysis, design, and application scaffolding stag
 - Docker Compose services for PostgreSQL and one MinIO instance, with persistent named volumes and a private development bucket.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence, account registration, JWT authentication, a DB readiness endpoint and authenticated file uploads to MinIO are implemented. File listing, download, deletion, RabbitMQ integration, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
+The backend supports account registration, JWT authentication, a DB readiness endpoint and owner-scoped file upload, listing, metadata lookup, download and deletion. PostgreSQL stores metadata and MinIO stores original bytes.
 
 ## Architecture
 
@@ -168,13 +168,13 @@ Set `JWT_SECRET` to at least 32 cryptographically random bytes encoded in standa
 
 Registration normalizes the email, trims the name and assigns USER. Passwords require at least 12 characters and at most 72 UTF-8 bytes and are hashed with BCrypt. Invalid input returns 400, duplicate email returns 409, and incorrect credentials or invalid Bearer tokens return 401. Auth errors use a JSON object with `code` and `message`. Field validation errors also include a `fieldErrors` object, for example `{"email":"Enter a valid email address.","name":"Name is required."}`. Login issues an HS256 JWT with the user UUID as subject and expiresIn of 900 seconds. Spring Security checks the signature, issuer, audience and expiration on protected requests. Use HTTPS outside local development.
 
-The status probe is public. File and folder repositories expose owner-scoped lookups. When file and folder routes are added, they must derive ownerId from the verified JWT subject and return 404 for missing or foreign resources.
+The status probe is public. File routes derive the owner ID from the verified JWT subject and return 404 for missing or foreign resources.
 
 ## Object storage (DP-8)
 
 The Spring backend uses one S3-compatible MinIO client. Configure `MINIO_ENDPOINT`, `MINIO_BUCKET` and `MINIO_REGION` in the server environment. Their defaults match local Compose. Set `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY` to credentials scoped to the private bucket. The `local` profile can use the Compose `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` from `.env` for development. Keep these variables on the server.
 
-`ObjectStorageService` allocates a UUID independently of the original filename. The backend can record that key before calling `put` so a retry uses the same key. `get` streams into a caller-owned destination and `delete` is idempotent. File handlers will resolve storage keys from metadata after checking ownership. The storage service operates inside the backend.
+`ObjectStorageService` allocates a UUID independently of the original filename. The backend records that key before calling `put`. File handlers resolve storage keys from metadata after checking ownership. MinIO object deletion is idempotent.
 
 The REST error handler maps a missing object to `404 OBJECT_NOT_FOUND` and storage failures to `503 DEPENDENCY_UNAVAILABLE` using the shared `ApiError` format.
 
@@ -203,6 +203,37 @@ PostgreSQL records the owner, SHA-256, storage coordinates and metadata in an `U
 If cleanup fails, stop uploads and wait for in-flight requests to finish before reconciling. Inspect `SELECT id, bucket, object_key, storage_status FROM files WHERE storage_status IN ('UPLOADING', 'DELETING')`. For each confirmed failed upload, remove its exact object from MinIO, verify absence, then delete the matching row by ID with the same pending-state condition. Resume uploads after reconciliation.
 
 Run `mvn -Dstorage.smoke=true test` with disposable PostgreSQL and MinIO services to include byte comparisons, the 25 MiB boundary and a simulated database failure after object storage.
+
+## Owner file operations (DP-10)
+
+Use the bearer token from login and the file ID returned by the upload. The following example uploads a local TXT file, checks the downloaded bytes and deletes that test file. It requires curl and jq.
+
+```sh
+set -e
+api=http://localhost:8080/api/files
+auth="Authorization: Bearer $ACCESS_TOKEN"
+id=$(curl -fsS -H "$auth" -F 'file=@notes.txt;type=text/plain' "$api" | jq -er .id)
+curl -fsS -H "$auth" "$api"
+curl -fsS -H "$auth" "$api/$id"
+copy=$(mktemp)
+curl -fsS -H "$auth" "$api/$id/content" -o "$copy"
+cmp notes.txt "$copy"
+rm "$copy"
+curl -fsS -i -H "$auth" -X DELETE "$api/$id"
+```
+
+| Endpoint | Result |
+|---|---|
+| `GET /api/files` | 200 with `{"items":[]}` or the owner's AVAILABLE file DTOs, newest first with descending ID as a tie-breaker |
+| `GET /api/files/{id}` | 200 with the same public metadata fields as the upload response |
+| `GET /api/files/{id}/content` | 200 with original bytes, stored MIME type, content length and an attachment disposition with a sanitized UTF-8 filename |
+| `DELETE /api/files/{id}` | 204 after object and metadata removal |
+
+Missing or invalid authentication returns 401. Another user's UUID and an unknown UUID both return 404 with `FILE_NOT_FOUND`. Only the owner can retry a pending deletion.
+
+DELETE commits the transition from `AVAILABLE` to `DELETING` before contacting MinIO. The pending file disappears from lists, metadata lookup and new downloads. The backend removes the object, then deletes the pending row. A dependency failure returns 503. Retry the same DELETE to resume, including when MinIO already removed the object. After completion, subsequent deletes return 404. For simultaneous deletes only the request that removes the row returns 204.
+
+Run `mvn -Dstorage.smoke=true test` against disposable services to verify two-owner isolation, binary integrity, concurrent deletes and recovery from storage and database failures.
 
 ## React frontend (DP-11)
 

@@ -49,19 +49,19 @@ public class FileUploadService {
             }
         } catch (IOException | DataAccessException | TransactionException | StorageUnavailableException
                  | IllegalStateException failure) {
-            if (file.getId() != null) compensate(file.getId(), key);
+            if (file.getId() != null) compensate(file.getId(), ownerId, key);
             throw new StorageUnavailableException(failure);
         }
         return new FileResponse(file.getId(), file.getName(), file.getSizeBytes(),
                 file.getMimeType(), "AVAILABLE", file.getCreatedAt());
     }
 
-    private void compensate(UUID id, UUID key) {
+    private void compensate(UUID id, UUID ownerId, UUID key) {
         try {
             // A lost commit acknowledgement may mean the file is already AVAILABLE.
             if (files.finishUpload(id, "DELETING") == 1) {
                 storage.delete(key);
-                files.removeFailedUpload(id);
+                files.finishDeletion(id, ownerId);
             }
         } catch (RuntimeException cleanupFailure) {
             log.warn("Upload {} needs reconciliation ({})", id, cleanupFailure.getClass().getSimpleName());
