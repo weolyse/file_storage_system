@@ -61,7 +61,7 @@ The project is at the initial analysis, design, and application scaffolding stag
 - Docker Compose services for PostgreSQL and one MinIO instance, with persistent named volumes and a private development bucket.
 - An initial architecture diagram and this project overview.
 
-PostgreSQL persistence, account registration, JWT authentication, a DB readiness endpoint and backend object storage are implemented. The file API, RabbitMQ integration, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
+PostgreSQL persistence, account registration, JWT authentication, a DB readiness endpoint and authenticated file uploads to MinIO are implemented. File listing, download, deletion, RabbitMQ integration, workers, Kubernetes, monitoring and end-to-end functionality remain planned.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ Binary file contents are stored in S3-compatible MinIO storage, while PostgreSQL
 
 | Component or technology | Responsibility |
 |---|---|
-| Java 21, Spring Boot, Maven | Backend platform and build tooling; authentication, persistence, validation and authorization are implemented, while file REST endpoints remain planned |
+| Java 21, Spring Boot, Maven | Backend platform and build tooling; authentication, persistence, validation, authorization and multipart upload |
 | React, TypeScript, Vite | Login/register, protected dashboard and API client for the current JWT authentication endpoints |
 | PostgreSQL | Users, file and folder metadata, object keys, processing status, and timestamps |
 | MinIO | Single storage service for binary file contents and generated artifacts such as thumbnails |
@@ -186,9 +186,27 @@ mvn -Dtest=ObjectStorageSmokeTest -Dstorage.smoke=true test
 
 The smoke writes a uniquely keyed binary object, compares the downloaded bytes, checks that an anonymous GET is denied, and verifies that the object is missing after deletion. It also checks the exception returned when the endpoint is unreachable.
 
+## File upload (DP-9)
+
+Send a bearer token and a multipart part named `file` to `POST /api/files`. The backend takes the owner from the verified JWT subject. For example, with a login token in `ACCESS_TOKEN`:
+
+```sh
+curl -i -H "Authorization: Bearer $ACCESS_TOKEN" -F 'file=@notes.txt;type=text/plain' http://localhost:8080/api/files
+```
+
+The file must contain 1 byte to 25 MiB inclusive. The request limit is 26 MiB including multipart framing. Use a filename of up to 255 characters without paths, control characters or surrounding whitespace. The extension and declared MIME type must agree. Supported pairs are UTF-8 TXT (`text/plain`), PDF (`application/pdf`), PNG (`image/png`) and JPG/JPEG (`image/jpeg`). Binary validation checks format markers at both ends of the file. Full document parsing and image decoding are outside this upload step.
+
+Success returns `201 Created`, a `Location` of `/api/files/{id}` and JSON with `id`, `name`, `sizeBytes`, `mediaType`, `state` and `createdAt`. Errors use the shared JSON format with `code` and `message`. Expect 400 for empty or invalid input, 401 for missing or invalid authentication, 413 for size limits, 415 for type mismatches and 503 for dependency failures.
+
+PostgreSQL records the owner, SHA-256, storage coordinates and metadata in an `UPLOADING` row before MinIO receives the original bytes. Only a committed transition to `AVAILABLE` produces success. On failure, the backend conditionally transitions the pending row to `DELETING`, deletes its object and then removes the row.
+
+If cleanup fails, stop uploads and wait for in-flight requests to finish before reconciling. Inspect `SELECT id, bucket, object_key, storage_status FROM files WHERE storage_status IN ('UPLOADING', 'DELETING')`. For each confirmed failed upload, remove its exact object from MinIO, verify absence, then delete the matching row by ID with the same pending-state condition. Resume uploads after reconciliation.
+
+Run `mvn -Dstorage.smoke=true test` with disposable PostgreSQL and MinIO services to include byte comparisons, the 25 MiB boundary and a simulated database failure after object storage.
+
 ## React frontend (DP-11)
 
-The React and TypeScript application lives in `frontend/`. It implements Login, Register, a protected Dashboard and a shared API client for `POST /api/auth/register`, `POST /api/auth/login` and `GET /api/auth/me`. Registration is followed by a separate sign-in because the backend registration endpoint does not issue a token. The Dashboard shows the authenticated profile and marks file uploads as future functionality because file API routes are not implemented yet.
+The React and TypeScript application lives in `frontend/`. It implements Login, Register, a protected Dashboard and a shared API client for `POST /api/auth/register`, `POST /api/auth/login` and `GET /api/auth/me`. Registration is followed by a separate sign-in because the backend registration endpoint does not issue a token. The Dashboard shows the authenticated profile and marks file uploads as future functionality in the UI.
 
 The frontend reads its API base URL from `VITE_API_BASE_URL` (default: `http://localhost:8080/api`). Copy `frontend/.env.example` to `frontend/.env.local` to override it. The access token is not put in URLs or logs; the browser keeps the current session in `sessionStorage` and clears it on logout or at the API's 15-minute expiry. On page load, the app verifies the stored token through `/api/auth/me`. This MVP has no refresh-token endpoint.
 
