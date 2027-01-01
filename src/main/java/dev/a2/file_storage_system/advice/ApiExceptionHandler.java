@@ -3,6 +3,7 @@ package dev.a2.file_storage_system.advice;
 import dev.a2.file_storage_system.dto.ApiError;
 import dev.a2.file_storage_system.model.exceptions.DuplicateEmailException;
 import dev.a2.file_storage_system.model.exceptions.InvalidPasswordException;
+import dev.a2.file_storage_system.model.exceptions.InvalidUploadException;
 import dev.a2.file_storage_system.model.exceptions.StorageObjectNotFoundException;
 import dev.a2.file_storage_system.model.exceptions.StorageUnavailableException;
 import java.util.LinkedHashMap;
@@ -16,9 +17,33 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(InvalidUploadException.class)
+    ResponseEntity<ApiError> invalidUpload(InvalidUploadException exception) {
+        return error(exception.getStatus(), exception.getCode(), exception.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> tooLarge() {
+        return error(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Maximum file size is 25 MiB.");
+    }
+
+    @ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
+    ResponseEntity<ApiError> invalidMultipart() {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Send a multipart file part named file.");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<ApiError> unsupportedMediaType() {
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "Unsupported request media type.");
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> invalidFields(MethodArgumentNotValidException exception) {
         var fieldErrors = new LinkedHashMap<String, String>();

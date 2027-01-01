@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
   config:
     import: optional:file:.env[.properties]
   application:
@@ -21,6 +25,10 @@ spring:
   sql:
     init:
       mode: never
+
+server:
+  tomcat:
+    max-swallow-size: 26MB
 
 logging:
   level:
