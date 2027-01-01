@@ -2,13 +2,15 @@ package dev.a2.file_storage_system.advice;
 
 import dev.a2.file_storage_system.dto.ApiError;
 import dev.a2.file_storage_system.model.exceptions.DuplicateEmailException;
+import dev.a2.file_storage_system.model.exceptions.FileNotFoundException;
 import dev.a2.file_storage_system.model.exceptions.InvalidPasswordException;
 import dev.a2.file_storage_system.model.exceptions.InvalidUploadException;
 import dev.a2.file_storage_system.model.exceptions.StorageObjectNotFoundException;
 import dev.a2.file_storage_system.model.exceptions.StorageUnavailableException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.TransactionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -81,7 +83,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid credentials.");
     }
 
-    @ExceptionHandler({DataAccessResourceFailureException.class, AuthenticationServiceException.class})
+    @ExceptionHandler(FileNotFoundException.class)
+    ResponseEntity<ApiError> fileNotFound() {
+        return error(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", "File not found.");
+    }
+
+    @ExceptionHandler({DataAccessException.class, TransactionException.class, AuthenticationServiceException.class})
     ResponseEntity<ApiError> unavailable() {
         return error(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE", "Database unavailable.");
     }

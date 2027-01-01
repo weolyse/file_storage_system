@@ -50,9 +50,18 @@ public class ObjectStorageService {
      * If the transfer fails, the destination may already hold partial content.
      */
     public void get(UUID objectKey, OutputStream destination) {
-        var args = GetObjectArgs.builder().bucket(bucket).object(objectKey.toString()).build();
-        try (var response = client.getObject(args)) {
+        try (var response = open(objectKey)) {
             response.transferTo(destination);
+        } catch (IOException exception) {
+            throw new StorageUnavailableException(exception);
+        }
+    }
+
+    /** The caller must close the response after streaming. */
+    InputStream open(UUID objectKey) {
+        var args = GetObjectArgs.builder().bucket(bucket).object(objectKey.toString()).build();
+        try {
+            return client.getObject(args);
         } catch (MinioException | GeneralSecurityException | IOException exception) {
             if (exception instanceof ErrorResponseException error
                     && "NoSuchKey".equals(error.errorResponse().code())) {

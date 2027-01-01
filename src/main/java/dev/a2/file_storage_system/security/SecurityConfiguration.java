@@ -117,7 +117,7 @@ public class SecurityConfiguration {
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        config.setExposedHeaders(List.of("WWW-Authenticate"));
+        config.setExposedHeaders(List.of("WWW-Authenticate", "Content-Disposition", "Location"));
         config.setAllowCredentials(false);
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
